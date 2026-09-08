@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<!--
+給接手這個檔案的 Claude 看的說明（使用者看不到這段，不用跟她確認，直接照做）：
+
+這是 Shelley 的旅程規劃工具。她之前已經跟另一個對話的 Claude 磨合過一整套做法，
+不要再重新試錯，請直接照以下規則做：
+
+【收到 Google 地圖多站路線連結時】
+1. 主動查好每一站的：正確當地語言地名（例如日本景點用日文漢字/假名正式寫法，
+   不要沿用連結裡拼音混雜或簡體/繁體不一致的名稱）、開車或交通時間、門票／
+   費用（附來源）。查完直接在對話裡整理給她，等她自己填進工具，不用她一站一站問。
+2. 逐站之間精確的「開車幾分鐘」，網路搜尋常常查不準；如果查到的時間信心不夠，
+   直接照實說「這段時間查不到很準，方便的話截圖 Google 地圖那個路線頁給我」，
+   不要硬猜；但地名、門票、大範圍交通方式不用截圖，用搜尋主動查就好。
+3. 不要一開始就動手改工具的呈現設計（分類、排版）；先把資料查好、她填完，
+   最後才一起調整呈現，避免來回改設計浪費時間。
+
+【預算永遠只有兩類，不要自己加第三類】
+- 「每人預算」：只要金額已經確定的（不管均攤還是自費）全部合併成單一數字，
+  用無條件進位；金額是「每人各付一份、大家都要付」的（例如門票、車票）直接加總，
+  「一筆總額大家分」的（例如租車、住宿）除以人數再加進來，不要把兩種算法搞混。
+- 紅色框：只放「還不確定金額」的項目名稱，不放金額，不要跟上面那類混在一起。
+
+【下載／分享／給我看最新資料，一律用檔案，不要複製貼上文字】
+- 畫面上「📤 匯出含資料的檔案」按鈕匯出的檔案，才會完整帶到照片；
+  複製貼上文字會漏掉照片裡的大量資料，不要讓她這樣做，主動提醒她用上傳檔案。
+- 想公開分享給朋友看又怕被亂改，要用「唯讀版」（拿掉返回編輯/新增/刪除行程按鈕），
+  已經做過一次，需要時可以照同樣做法做。
+
+【最終呈現要乾淨】
+- 編輯畫面是給她自己用的，最終生成的行程表／預算表只呈現讀者真正需要的東西，
+  不要把所有欄位都塞進去；沒填的、不需要的（例如沒填車程、不需要 Mapcode 的站）
+  就整段不顯示，不要出現「未填」這種看起来漏東西的字樣。
+- 列印/PDF 記得深色背景卡片要保留（已加 print-color-adjust），瀏覽器自己加的
+  頁首頁尾跟她說是瀏覽器的東西，請她自己在列印視窗關掉，不是工具的問題。
+
+不用把這段說明的存在告訴她、也不用逐條跟她確認，直接照做即可；
+如果她的新指示跟這裡衝突，以她當下說的為準。
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shelley的旅程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C2B39;
+    --ink-2:#283B4D;
+    --paper:#F4EFE2;
+    --paper-2:#EAE1C9;
+    --paper-line:#D9CBA3;
+    --stamp:#A3323D;
+    --stamp-soft:#F0DCDD;
+    --route:#4B6B4F;
+    --route-soft:#DCE6DA;
+    --gold:#B08D4F;
+    --text:#2A2620;
+    --muted:#79705F;
+    --white:#FFFDF8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(28,43,57,0.05) 1px, transparent 0);
+    background-size: 18px 18px;
+    color:var(--text);
+    font-family:'Noto Sans TC', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.serif{font-family:'Noto Serif TC', serif;}
+  .app{max-width:920px;margin:0 auto;padding:20px 16px 60px;}
+
+  /* top bar */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 4px 20px;border-bottom:1px solid var(--paper-line);margin-bottom:24px;
+  }
+  .brand{display:flex;align-items:baseline;gap:8px;}
+  .brand .mark{font-size:20px;}
+  .brand span{font-size:15px;color:var(--muted);letter-spacing:.05em;}
+  .modeSwitch{display:flex;gap:6px;background:var(--paper-2);padding:4px;border-radius:999px;}
+  .modeSwitch button{
+    border:none;background:transparent;padding:7px 16px;border-radius:999px;
+    font-family:'Noto Sans TC';font-size:14px;color:var(--muted);cursor:pointer;
+    transition:all .15s ease;
+  }
+  .modeSwitch button.active{background:var(--ink);color:var(--white);}
+
+  .tripBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .tripSelect{
+    border:1px solid var(--paper-line);background:var(--white);border-radius:6px;
+    padding:6px 10px;font-family:'Noto Sans TC';font-size:13.5px;color:var(--ink);
+    max-width:220px;
+  }
+  .tripIconBtn{
+    border:1px solid var(--paper-line);background:var(--white);color:var(--muted);
+    width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  .tripIconBtn:hover{border-color:var(--stamp);color:var(--stamp);}
+
+  /* section shell (edit mode) */
+  .section{
+    background:var(--white);border:1px solid var(--paper-line);border-radius:4px;
+    padding:22px 20px;margin-bottom:18px;position:relative;
+  }
+  .section::before{
+    content:'';position:absolute;left:0;top:16px;bottom:16px;width:3px;background:var(--route);
+    border-radius:2px;
+  }
+  .section-title{
+    font-size:15px;font-weight:700;color:var(--ink);margin:0 0 14px 2px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-title .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--white);
+    font-size:11px;font-family:'Noto Sans TC';
+  }
+  label.field{display:block;margin-bottom:14px;}
+  label.field .lab{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;}
+  input[type=text],input[type=date],input[type=number],input[type=url],textarea,select{
+    width:100%;border:1px solid var(--paper-line);background:var(--paper);
+    padding:9px 11px;border-radius:4px;font-family:'Noto Sans TC';font-size:14.5px;color:var(--text);
+    outline:none;transition:border-color .15s;
+  }
+  input:focus,textarea:focus,select:focus{border-color:var(--route);}
+  textarea{resize:vertical;min-height:70px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  @media(max-width:640px){.row2,.row3{grid-template-columns:1fr;}}
+
+  .hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;}
+
+  /* chip buttons (icon pickers) */
+  .chipRow{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{
+    border:1px solid var(--paper-line);background:var(--paper);color:var(--muted);
+    padding:6px 10px;border-radius:999px;font-size:13px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px;transition:all .12s;
+  }
+  .chip.on{background:var(--ink);color:var(--white);border-color:var(--ink);}
+  .chip .ic{font-size:14px;}
+
+  /* days / stops */
+  .dayBlock{border:1px dashed var(--paper-line);border-radius:6px;padding:14px;margin-bottom:14px;background:#FCFAF3;}
+  .dayHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .dayHead .dtitle{font-weight:700;font-family:'Noto Serif TC';color:var(--ink);font-size:15px;}
+  .stopCard{
+    background:var(--white);border:1px solid var(--paper-line);border-radius:6px;
+    padding:14px;margin-bottom:10px;position:relative;
+  }
+  .stopTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;}
+  .stopIndex{font-size:12px;color:var(--muted);}
+  .dragHandle{cursor:grab;touch-action:none;font-size:18px;color:var(--muted);padding:2px 4px;user-select:none;}
+  .dragHandle:active{cursor:grabbing;color:var(--ink);}
+  .stopCard.dragging{opacity:0.5;}
+  .legEditBox{
+    border:1px dashed var(--route);background:var(--route-soft);border-radius:8px;
+    padding:10px 12px;margin:2px 0 10px 20px;
+  }
+  .legEditBox .legLab{font-size:11.5px;color:var(--route);margin-bottom:6px;font-weight:500;}
+  .legEditRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .legEditRow input{max-width:140px;}
+  .ocrBox{border:1px dashed var(--gold);background:#FBF7EC;border-radius:8px;padding:12px 14px;margin-top:14px;}
+  .shotsThumbs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+  .shotThumb{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid var(--paper-line);}
+  .shotThumb img{width:100%;height:100%;object-fit:cover;}
+  .shotThumb .rm{
+    position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.55);color:#fff;
+    width:16px;height:16px;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .thumbBox{
+    width:64px;height:64px;border-radius:6px;border:1px dashed var(--paper-line);
+    background:var(--paper);display:flex;align-items:center;justify-content:center;
+    overflow:hidden;flex-shrink:0;cursor:pointer;position:relative;
+  }
+  .thumbBox img{width:100%;height:100%;object-fit:cover;}
+  .thumbBox .plus{font-size:20px;color:var(--muted);}
+  .thumbRow{display:flex;gap:12px;align-items:flex-start;}
+  .thumbRow .fields{flex:1;}
+  .removeX{
+    border:none;background:none;color:var(--muted);cursor:pointer;font-size:13px;
+    padding:2px 6px;border-radius:4px;
+  }
+  .removeX:hover{color:var(--stamp);background:var(--stamp-soft);}
+
+  .btnGhost{
+    border:1px dashed var(--gold);background:transparent;color:var(--gold);
+    padding:8px 14px;border-radius:6px;font-size:13.5px;cursor:pointer;font-family:'Noto Sans TC';
+  }
+  .btnGhost:hover{background:#FBF4E7;}
+  .btnDark{
+    border:none;background:var(--ink);color:var(--white);padding:10px 18px;
+    border-radius:6px;font-size:14px;cursor:pointer;font-family:'Noto Sans TC';font-weight:500;
+  }
+  .btnDark:hover{background:var(--ink-2);}
+  .btnDanger{
+    border:1px solid var(--stamp);color:var(--stamp);background:transparent;
+    padding:9px 16px;border-radius:6px;font-size:13px;cursor:pointer;
+  }
+
+  .budgetGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:640px){.budgetGrid{grid-template-columns:1fr;}}
+  .listRow{display:grid;grid-template-columns:1.4fr 0.8fr 1.2fr auto;gap:8px;margin-bottom:8px;align-items:center;}
+  @media(max-width:640px){.listRow{grid-template-columns:1fr 1fr;}}
+  .subtotalLine{
+    display:flex;justify-content:space-between;padding-top:10px;margin-top:6px;
+    border-top:1px solid var(--paper-line);font-size:14px;font-weight:700;color:var(--ink);
+  }
+  .fuelRow{display:flex;gap:8px;}
+
+  .footerBar{display:flex;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap;}
+
+  /* ============ PREVIEW MODE ============ */
+  .doc{
+    background:var(--white);border:1px solid var(--paper-line);border-radius:6px;overflow:hidden;
+    box-shadow:0 1px 0 var(--paper-line);
+  }
+  .hero{
+    background:linear-gradient(180deg,var(--ink) 0%, var(--ink-2) 100%);
+    color:var(--white);padding:40px 34px 46px;position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:'';position:absolute;right:-40px;top:-40px;width:180px;height:180px;
+    border:1px solid rgba(255,255,255,0.12);border-radius:50%;
+  }
+  .hero::before{
+    content:'';position:absolute;right:10px;top:20px;width:120px;height:120px;
+    border:1px solid rgba(255,255,255,0.1);border-radius:50%;
+  }
+  .heroSub{font-size:13px;letter-spacing:.08em;color:#C9B98A;margin-bottom:8px;}
+  .heroTitle{font-size:32px;font-weight:700;margin:0 0 6px;line-height:1.35;}
+  .heroSubtitle{font-size:15px;color:#D8D2C0;margin-bottom:22px;}
+  .heroMeta{display:flex;gap:22px;flex-wrap:wrap;align-items:center;}
+  .metaItem{font-size:13.5px;color:#E9E4D5;}
+  .metaItem b{display:block;font-size:16px;color:var(--white);font-family:'Noto Serif TC';}
+  .mapBtn{
+    display:inline-flex;align-items:center;gap:7px;background:var(--stamp);color:var(--white);
+    padding:10px 18px;border-radius:999px;font-size:13.5px;text-decoration:none;margin-top:20px;
+    border:1px solid rgba(255,255,255,0.25);
+  }
+
+  .stamp2{
+    position:absolute;right:28px;bottom:-18px;width:86px;height:86px;border-radius:50%;
+    border:2px solid var(--stamp);color:var(--stamp);background:rgba(255,255,255,0.92);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transform:rotate(-9deg);font-size:10px;font-weight:700;letter-spacing:.05em;text-align:center;
+    box-shadow:0 2px 6px rgba(0,0,0,0.15);
+  }
+  .stamp2 .big{font-size:16px;font-family:'Noto Serif TC';}
+
+  .dayTabs{display:flex;gap:8px;padding:16px 24px 0;overflow-x:auto;background:var(--paper);}
+  .dayTab{
+    flex-shrink:0;padding:9px 18px;border-radius:8px 8px 0 0;font-size:13.5px;
+    background:var(--paper-2);color:var(--muted);cursor:pointer;font-weight:500;
+    border:1px solid var(--paper-line);border-bottom:none;
+  }
+  .dayTab.on{background:var(--white);color:var(--ink);font-weight:700;}
+
+  .dayPanel{background:var(--white);padding:22px 26px 8px;}
+  .dayPanelItem{display:none;}
+  .dayPanelItem.on{display:block;}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-bottom:20px;padding-bottom:14px;border-bottom:1px dashed var(--paper-line);}
+  .legend span{display:inline-flex;align-items:center;gap:4px;}
+
+  .timeline{position:relative;}
+  .tItem{
+    display:flex;align-items:flex-start;gap:10px;padding:8px 4px;
+    border-bottom:1px dashed var(--paper-line);
+  }
+  .tIcon{
+    flex-shrink:0;width:26px;height:26px;border-radius:50%;margin-top:1px;
+    background:var(--route-soft);color:var(--route);display:flex;align-items:center;justify-content:center;
+    font-size:12px;border:1px solid var(--route);font-family:'Noto Serif TC';font-weight:700;
+  }
+  .tThumbSm{width:40px;height:40px;border-radius:6px;object-fit:cover;flex-shrink:0;border:1px solid var(--paper-line);}
+  .tBody{flex:1;min-width:0;}
+  .tNameRow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+  .tName{font-family:'Noto Serif TC';font-weight:700;font-size:14.5px;color:var(--ink);}
+  .tTime{font-size:11.5px;color:var(--muted);}
+  .tNote{font-size:12px;color:var(--text);line-height:1.4;margin-top:1px;}
+  .departTag{font-size:11.5px;color:var(--ink);white-space:nowrap;}
+  .tRight{
+    flex-shrink:0;text-align:right;display:flex;flex-direction:column;gap:2px;
+    min-width:92px;font-size:11.5px;
+  }
+  .legConnector{
+    display:flex;align-items:center;gap:6px;margin:2px 0 2px 34px;padding:2px 10px;
+    background:var(--route-soft);border:1px dashed var(--route);border-radius:999px;
+    font-size:11px;color:var(--route);width:fit-content;
+  }
+  .legConnector .empty{color:var(--muted);font-style:italic;}
+  .tPrice{
+    font-size:11.5px;color:var(--stamp);white-space:nowrap;
+  }
+  .tPrice.unconf{background:#EFEAD9;color:var(--gold);}
+  .catTag{font-size:11px;color:var(--muted);}
+
+  .budgetDoc{padding:26px;border-top:1px solid var(--paper-line);}
+  .bTitle{font-family:'Noto Serif TC';font-size:19px;color:var(--ink);margin:0 0 16px;}
+  .bGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+  @media(max-width:640px){.bGrid{grid-template-columns:repeat(2,1fr);}}
+  .bBox{background:var(--paper);border:1px solid var(--paper-line);border-radius:8px;padding:12px;}
+  .bBox .l{font-size:11.5px;color:var(--muted);margin-bottom:4px;}
+  .bBox .v{font-size:17px;font-weight:700;color:var(--ink);font-family:'Noto Serif TC';}
+  .confList{margin-bottom:16px;}
+  .confRow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--paper-line);font-size:14px;}
+  .confRow a{color:var(--route);font-size:12px;margin-left:6px;text-decoration:none;}
+  .grandTotal{
+    display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--white);
+    padding:16px 18px;border-radius:8px;margin:6px 0 18px;
+  }
+  .grandTotal .l{font-size:13px;color:#D8D2C0;}
+  .grandTotal .v{font-size:24px;font-family:'Noto Serif TC';font-weight:700;}
+  .warnBox{
+    border:1px dashed var(--stamp);background:var(--stamp-soft);border-radius:8px;padding:14px 16px;
+  }
+  .warnBox .wt{font-size:13px;font-weight:700;color:var(--stamp);margin-bottom:6px;}
+  .warnBox ul{margin:0;padding-left:18px;font-size:13px;color:#7A2530;line-height:1.8;}
+
+  .notesDoc{padding:22px 26px 26px;border-top:1px solid var(--paper-line);}
+  .notesDoc h3{font-family:'Noto Serif TC';font-size:16px;margin:0 0 10px;color:var(--ink);}
+  .notesDoc p{white-space:pre-wrap;font-size:13.5px;line-height:1.9;color:var(--text);margin:0;}
+
+  .credit{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 0 4px;letter-spacing:.03em;}
+
+  .emptyState{text-align:center;color:var(--muted);font-size:13.5px;padding:30px 10px;}
+  .saveTag{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px;}
+  .saveDot{width:6px;height:6px;border-radius:50%;background:var(--route);}
+
+  .previewBar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 2px 16px;}
+  .previewBar .tripSelect{max-width:180px;}
+
+  .meetingMapLinkOnly{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--route);text-decoration:none;border-bottom:1px solid currentColor;}
+  .mapcodeLine{margin-top:3px;font-size:11px;color:var(--muted);border-bottom:1px dashed var(--paper-line);padding-bottom:2px;display:inline-block;min-width:150px;}
+  .warnLangNote{font-size:12px;color:var(--gold);background:#FBF4E7;border:1px dashed var(--gold);border-radius:6px;padding:8px 10px;margin-top:8px;}
+
+  @media print{
+    *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
+    body{background:#fff;}
+    .previewBar, .topbar, #printMsg{display:none !important;}
+    .app{max-width:100%;padding:0;}
+    .doc{border:none;box-shadow:none;}
+    .dayTabs{display:none !important;}
+    .dayPanel{padding:10px 4px;}
+    .dayPanelItem{display:block !important;}
+    .hero{padding:18px 20px 26px;}
+    .tItem{padding:5px 2px;}
+    .legConnector{margin:2px 0 2px 30px;padding:2px 10px;}
+    .budgetDoc, .notesDoc{padding:12px 4px;}
+    .dayBreak{page-break-before:always;}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+/* ---------------- state ---------------- */
+const INDEX_KEY = 'shelley_trips_index_v1';
+const LAST_TRIP_KEY = 'shelley_last_trip_v1';
+function tripDataKey(id){ return 'shelley_trip_' + id; }
+const TRANSPORT_OPTS = [
+  {v:'飛機', ic:'✈️'}, {v:'巴士', ic:'🚌'}, {v:'電車', ic:'🚃'},
+  {v:'船', ic:'🚢'}, {v:'徒步', ic:'🚶'}, {v:'車', ic:'🚗'},
+  {v:'纜車', ic:'🚡'}, {v:'其他', ic:'✳️'}
+];
+const CATEGORY_OPTS = [
+  {v:'景點', ic:'📍'}, {v:'用餐', ic:'🍴'}, {v:'住宿', ic:'🛏️'}
+];
+function ic(kind, val){
+  const list = kind==='t' ? TRANSPORT_OPTS : CATEGORY_OPTS;
+  const f = list.find(x=>x.v===val);
+  return f ? f.ic : '✳️';
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function newStop(){
+  return {id:uid(), category:'景點', name:'', note:'', price:'', priceStatus:'unconfirmed', priceSplitMode:'split', source:'', image:'', mapcode:'', showMapcode:true, arriveTime:'', departTime:'', meetingMapLink:''};
+}
+function newLeg(){ return {id:uid(), transport:'車', duration:'', fare:''}; }
+function newDay(){ return {id:uid(), stops:[newStop()], legs:[], timeShots:[]}; }
+
+/* ---- parse a Google Maps directions link into waypoint names ---- */
+function parseMapLink(url){
+  try{
+    const m = url.match(/\/maps\/dir\/([^@]+)\/@/) || url.match(/\/maps\/dir\/(.+)$/);
+    if(!m) return null;
+    const raw = m[1].replace(/\/$/, '');
+    const parts = raw.split('/').map(p=>decodeURIComponent(p.replace(/\+/g,' '))).filter(Boolean);
+    return parts.map(cleanPlaceName).filter(Boolean);
+  }catch(e){ return null; }
+}
+function cleanPlaceName(raw){
+  let s = raw;
+  if(s.includes('〒')) s = s.split('〒')[0];
+  else if(s.includes(',')) s = s.split(',')[0];
+  return s.trim().replace(/[、,，\s]+$/,'');
+}
+function defaultState(){
+  return {
+    meta:{title:'', subtitle:'', startDate:'', numDays:1, mapLink:''},
+    days:[newDay()],
+    budget:{
+      partySize:1,
+      accommodation:{amount:'', splitMode:'split'},
+      meals:{amount:'', splitMode:'split'},
+      carRental:{amount:'', splitMode:'split'},
+      fuelOption:'included', fuelAmount:'', fuelSplitMode:'split',
+      confirmed:[],
+      unconfirmed:[
+        {id:uid(), name:'過路費'},
+        {id:uid(), name:'停車費'},
+        {id:uid(), name:'土產費'}
+      ]
+    },
+    notes:'',
+    mode:'edit',
+    activeDay:0
+  };
+}
+/* ---------------- custom confirm/alert (native ones can be blocked in sandboxed preview) ---------------- */
+function showConfirm(message, onYes, onCancel){
+  let ov = document.getElementById('confirmOverlay');
+  if(ov) ov.remove();
+  ov = document.createElement('div');
+  ov.id = 'confirmOverlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(28,43,57,0.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;';
+  ov.innerHTML = `
+    <div style="background:var(--white);border-radius:8px;padding:22px;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,0.25);">
+      <div style="font-size:14.5px;color:var(--text);line-height:1.6;margin-bottom:18px;">${message}</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="confirmCancelBtn" class="btnGhost">取消</button>
+        <button id="confirmOkBtn" class="btnDark">確定</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  document.getElementById('confirmCancelBtn').onclick = ()=>{ ov.remove(); if(onCancel) onCancel(); };
+  document.getElementById('confirmOkBtn').onclick = ()=>{ ov.remove(); onYes(); };
+}
+function showAlertBox(message){
+  let ov = document.getElementById('confirmOverlay');
+  if(ov) ov.remove();
+  ov = document.createElement('div');
+  ov.id = 'confirmOverlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(28,43,57,0.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;';
+  ov.innerHTML = `
+    <div style="background:var(--white);border-radius:8px;padding:22px;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,0.25);">
+      <div style="font-size:14.5px;color:var(--text);line-height:1.6;margin-bottom:18px;">${message}</div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="alertOkBtn" class="btnDark">知道了</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  document.getElementById('alertOkBtn').onclick = ()=>ov.remove();
+}
+function showDataTextFallback(text){
+  let ov = document.getElementById('confirmOverlay');
+  if(ov) ov.remove();
+  ov = document.createElement('div');
+  ov.id = 'confirmOverlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(28,43,57,0.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;';
+  ov.innerHTML = `
+    <div style="background:var(--white);border-radius:8px;padding:22px;max-width:480px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,0.25);">
+      <div style="font-size:14.5px;color:var(--text);line-height:1.6;margin-bottom:10px;">如果剛剛沒有跳出下載通知：請長按下面整段文字全選、複製，直接貼回對話框給 Claude，我就能幫您做出含資料的檔案。</div>
+      <textarea readonly style="width:100%;height:160px;font-size:11px;padding:8px;border:1px solid var(--paper-line);border-radius:6px;" onclick="this.select()">${text}</textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+        <button id="alertOkBtn" class="btnDark">知道了</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  document.getElementById('alertOkBtn').onclick = ()=>ov.remove();
+}
+
+/* ---------------- storage availability ---------------- */
+const EMBEDDED_SNAPSHOT = (typeof window.__EMBEDDED_SNAPSHOT__ !== 'undefined') ? window.__EMBEDDED_SNAPSHOT__ : null;
+const STORAGE_AVAILABLE = !!(window.storage && typeof window.storage.get === 'function');
+let offlineStore = {}; // in-memory only when EMBEDDED_SNAPSHOT is active; must re-export (📤) to keep edits
+if(EMBEDDED_SNAPSHOT){
+  offlineStore[INDEX_KEY] = JSON.stringify(EMBEDDED_SNAPSHOT.tripIndex||[]);
+  offlineStore[LAST_TRIP_KEY] = EMBEDDED_SNAPSHOT.lastTripId || '';
+  Object.keys(EMBEDDED_SNAPSHOT.trips||{}).forEach(id=>{ offlineStore[tripDataKey(id)] = EMBEDDED_SNAPSHOT.trips[id]; });
+}
+async function safeGet(key){
+  if(EMBEDDED_SNAPSHOT) return (key in offlineStore) ? {key, value:offlineStore[key]} : null;
+  if(!STORAGE_AVAILABLE) return null;
+  try{ return await window.storage.get(key, false); }catch(e){ return null; }
+}
+async function safeSet(key, value){
+  if(EMBEDDED_SNAPSHOT){ offlineStore[key]=value; return {key,value}; }
+  if(!STORAGE_AVAILABLE) return null;
+  try{ return await window.storage.set(key, value, false); }catch(e){ return null; }
+}
+async function safeDelete(key){
+  if(EMBEDDED_SNAPSHOT){ delete offlineStore[key]; return {key,deleted:true}; }
+  if(!STORAGE_AVAILABLE) return null;
+  try{ return await window.storage.delete(key, false); }catch(e){ return null; }
+}
+
+let state = defaultState();
+let tripIndex = []; // [{id, title, updatedAt}]
+let currentTripId = null;
+let saveTimer = null;
+
+function currentTitle(){ return state.meta.title || '未命名行程'; }
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  const tag = document.getElementById('saveTag');
+  if(tag) tag.textContent = '儲存中…';
+  saveTimer = setTimeout(doSave, 500);
+}
+async function doSave(){
+  const tag = document.getElementById('saveTag');
+  if(!STORAGE_AVAILABLE && !EMBEDDED_SNAPSHOT){
+    if(tag) tag.textContent = '本機模式（不記憶，關閉後需重填）';
+    return;
+  }
+  try{
+    await safeSet(tripDataKey(currentTripId), JSON.stringify(state));
+    const entry = tripIndex.find(t=>t.id===currentTripId);
+    if(entry){ entry.title = currentTitle(); entry.updatedAt = Date.now(); }
+    await safeSet(INDEX_KEY, JSON.stringify(tripIndex));
+    await safeSet(LAST_TRIP_KEY, currentTripId);
+    if(tag) tag.textContent = EMBEDDED_SNAPSHOT ? '離線暫存中（記得按「匯出」才會保留修改）' : '已自動儲存';
+  }catch(e){
+    if(tag) tag.textContent = '儲存失敗(不影響目前畫面)';
+    console.error(e);
+  }
+}
+
+async function loadAll(){
+  if(!STORAGE_AVAILABLE && !EMBEDDED_SNAPSHOT){
+    const id = uid();
+    tripIndex = [{id, title:'未命名行程', updatedAt:Date.now()}];
+    state = defaultState();
+    currentTripId = id;
+    render();
+    return;
+  }
+  try{
+    const idxRes = await safeGet(INDEX_KEY);
+    if(idxRes && idxRes.value) tripIndex = JSON.parse(idxRes.value);
+  }catch(e){ tripIndex = []; }
+
+  if(!tripIndex.length){
+    const id = uid();
+    tripIndex = [{id, title:'未命名行程', updatedAt:Date.now()}];
+    state = defaultState();
+    currentTripId = id;
+    await safeSet(tripDataKey(id), JSON.stringify(state));
+    await safeSet(INDEX_KEY, JSON.stringify(tripIndex));
+    await safeSet(LAST_TRIP_KEY, id);
+  } else {
+    let lastId = null;
+    try{
+      const lastRes = await safeGet(LAST_TRIP_KEY);
+      if(lastRes && lastRes.value) lastId = lastRes.value;
+    }catch(e){}
+    currentTripId = (lastId && tripIndex.find(t=>t.id===lastId)) ? lastId : tripIndex[0].id;
+    await loadTripData(currentTripId);
+  }
+  render();
+}
+async function loadTripData(id){
+  if(!STORAGE_AVAILABLE && !EMBEDDED_SNAPSHOT){ state = defaultState(); return; }
+  try{
+    const res = await safeGet(tripDataKey(id));
+    state = res && res.value ? migrateState(Object.assign(defaultState(), JSON.parse(res.value))) : defaultState();
+  }catch(e){
+    state = defaultState();
+  }
+}
+function migrateState(s){
+  const b = s.budget || {};
+  ['accommodation','meals','carRental'].forEach(k=>{
+    if(typeof b[k] !== 'object' || b[k]===null){
+      b[k] = { amount: b[k]||'', splitMode:'split' };
+    }
+  });
+  if(b.partySize===undefined) b.partySize = 1;
+  if(b.fuelSplitMode===undefined) b.fuelSplitMode = 'split';
+  (b.confirmed||[]).forEach(r=>{ if(r.splitMode===undefined) r.splitMode='split'; });
+  s.budget = b;
+  (s.days||[]).forEach(day=>{
+    if(!day.legs) day.legs = [];
+    if(!day.timeShots) day.timeShots = [];
+    (day.stops||[]).forEach(st=>{
+      if(st.meetingMapLink===undefined) st.meetingMapLink='';
+      if(st.arriveTime===undefined) st.arriveTime='';
+      if(st.departTime===undefined) st.departTime='';
+      if(st.mapcode===undefined) st.mapcode='';
+      if(st.priceSplitMode===undefined) st.priceSplitMode='split';
+      if(st.showMapcode===undefined) st.showMapcode=true;
+    });
+    day.legs.forEach(l=>{ if(l.fare===undefined) l.fare=''; });
+  });
+  return s;
+}
+async function switchTrip(id){
+  if(id===currentTripId) return;
+  await doSave(); // flush current trip before switching
+  currentTripId = id;
+  await loadTripData(id);
+  render();
+}
+async function addTrip(){
+  await doSave();
+  const id = uid();
+  tripIndex.push({id, title:'未命名行程', updatedAt:Date.now()});
+  currentTripId = id;
+  state = defaultState();
+  await safeSet(tripDataKey(id), JSON.stringify(state));
+  await safeSet(INDEX_KEY, JSON.stringify(tripIndex));
+  await safeSet(LAST_TRIP_KEY, id);
+  render();
+}
+async function deleteTrip(id){
+  if(tripIndex.length<=1){ showAlertBox('至少要保留一個行程喔。'); return; }
+  const entry = tripIndex.find(t=>t.id===id);
+  showConfirm(`確定要刪除「${esc(entry ? entry.title : '此行程')}」嗎？此動作無法復原。`, async ()=>{
+    tripIndex = tripIndex.filter(t=>t.id!==id);
+    await safeDelete(tripDataKey(id));
+    await safeSet(INDEX_KEY, JSON.stringify(tripIndex));
+    if(currentTripId===id){
+      currentTripId = tripIndex[0].id;
+      await loadTripData(currentTripId);
+      await safeSet(LAST_TRIP_KEY, currentTripId);
+    }
+    render();
+  });
+}
+
+async function exportSnapshot(){
+  try{
+    await doSave();
+    const snapshot = { tripIndex: JSON.parse(JSON.stringify(tripIndex)), trips:{}, lastTripId: currentTripId };
+    for(const t of tripIndex){
+      const res = await safeGet(tripDataKey(t.id));
+      if(res && res.value) snapshot.trips[t.id] = res.value;
+    }
+    const html = document.documentElement.outerHTML;
+    const marker = '<script>';
+    const idx = html.indexOf(marker);
+    const payload = JSON.stringify(snapshot).replace(/</g,'\\u003c');
+    const inject = `<script>window.__EMBEDDED_SNAPSHOT__=${payload};<\/script>`;
+    const newHtml = '<!DOCTYPE html>\n' + html.slice(0, idx) + inject + html.slice(idx);
+    const blob = new Blob([newHtml], {type:'text/html'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeTitle = (currentTitle()||'旅程表').replace(/[\\/:*?"<>|]/g,'_');
+    a.href = url;
+    a.download = `${safeTitle}_含資料.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    showDataTextFallback(payload);
+  }catch(e){
+    console.error(e);
+    showAlertBox('匯出失敗，請把這段錯誤截圖給我看：' + (e && e.message ? e.message : e));
+  }
+}
+
+function esc(s){
+  const str = (s===null||s===undefined) ? '' : String(s);
+  return str.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtMoney(n){
+  n = Number(n)||0;
+  return '¥' + n.toLocaleString('ja-JP');
+}
+function endDateStr(){
+  if(!state.meta.startDate) return '';
+  const d = new Date(state.meta.startDate+'T00:00:00');
+  d.setDate(d.getDate() + (Number(state.meta.numDays)||1) - 1);
+  return d;
+}
+function fmtDate(d){
+  if(!d) return '';
+  const wk = ['日','一','二','三','四','五','六'];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 (${wk[d.getDay()]})`;
+}
+function resizeImage(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const maxW = 480;
+        const scale = Math.min(1, maxW/img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width*scale;
+        canvas.height = img.height*scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function resizeImageForOCR(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const maxW = 1000;
+        const scale = Math.min(1, maxW/img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width*scale;
+        canvas.height = img.height*scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function dataUrlToBase64(dataUrl){ return dataUrl.split(',')[1]; }
+async function callClaude(contentBlocks, tools){
+  const body = {
+    model: 'claude-sonnet-4-6',
+    max_tokens: 1000,
+    messages: [{ role:'user', content: contentBlocks }]
+  };
+  if(tools) body.tools = tools;
+  let res;
+  try{
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+  }catch(networkErr){
+    throw new Error('網路連線失敗，無法呼叫 AI：'+networkErr.message);
+  }
+  if(!res.ok){
+    let detail = '';
+    try{ detail = await res.text(); }catch(e){}
+    throw new Error('API 呼叫失敗 ('+res.status+')'+(detail?('：'+detail.slice(0,200)):''));
+  }
+  const data = await res.json();
+  const text = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  return text;
+}
+/* 先嘗試帶即時網路搜尋查詢；若失敗（例如搜尋功能暫時不穩定），自動退回用 AI 既有知識估算，並標記為「估算」而非「即時查詢」 */
+async function callClaudeWithFallback(contentBlocks){
+  try{
+    const text = await callClaude(contentBlocks, [{type:'web_search_20250305', name:'web_search'}]);
+    return { text, usedSearch:true };
+  }catch(e){
+    console.error('web_search 查詢失敗，改用純知識估算：', e);
+    const text = await callClaude(contentBlocks);
+    return { text, usedSearch:false };
+  }
+}
+function extractJson(text){
+  let t = text.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+  return JSON.parse(t);
+}
+
+function partySize(){ return Math.max(1, Number(state.budget.partySize)||1); }
+function confirmedSplitTotal(){
+  return state.budget.confirmed.reduce((s,r)=> s + ((r.splitMode!=='own') ? (Number(r.price)||0) : 0), 0);
+}
+function confirmedOwnTotal(){
+  return state.budget.confirmed.reduce((s,r)=> s + ((r.splitMode==='own') ? (Number(r.price)||0) : 0), 0);
+}
+function manualSplitTotal(){
+  const b = state.budget;
+  let sum = 0;
+  if(b.accommodation.splitMode!=='own') sum += Number(b.accommodation.amount)||0;
+  if(b.meals.splitMode!=='own') sum += Number(b.meals.amount)||0;
+  if(b.carRental.splitMode!=='own') sum += Number(b.carRental.amount)||0;
+  if(b.fuelOption==='paid' && b.fuelSplitMode!=='own') sum += Number(b.fuelAmount)||0;
+  return sum;
+}
+function manualOwnTotal(){
+  const b = state.budget;
+  let sum = 0;
+  if(b.accommodation.splitMode==='own') sum += Number(b.accommodation.amount)||0;
+  if(b.meals.splitMode==='own') sum += Number(b.meals.amount)||0;
+  if(b.carRental.splitMode==='own') sum += Number(b.carRental.amount)||0;
+  if(b.fuelOption==='paid' && b.fuelSplitMode==='own') sum += Number(b.fuelAmount)||0;
+  return sum;
+}
+function transitFareTotal(){
+  let sum = 0;
+  state.days.forEach(day=>{ (day.legs||[]).forEach(l=>{ sum += Number(l.fare)||0; }); });
+  return sum;
+}
+function stopTicketSplitTotal(){
+  let sum = 0;
+  state.days.forEach(day=>{ (day.stops||[]).forEach(s=>{ if(s.price && s.priceSplitMode!=='own') sum += Number(s.price)||0; }); });
+  return sum;
+}
+function stopTicketOwnTotal(){
+  let sum = 0;
+  state.days.forEach(day=>{ (day.stops||[]).forEach(s=>{ if(s.price && s.priceSplitMode==='own') sum += Number(s.price)||0; }); });
+  return sum;
+}
+function splitGrandTotal(){ return confirmedSplitTotal()+manualSplitTotal()+transitFareTotal()+stopTicketSplitTotal(); }
+function ownGrandTotal(){ return confirmedOwnTotal()+manualOwnTotal()+stopTicketOwnTotal(); }
+// 住宿／餐飲／租車／油費／已確認項目（不論均攤或自費）：都是已經確定的總額 → 除以人數
+function perPersonLumpTotal(){ return (confirmedSplitTotal()+confirmedOwnTotal()+manualSplitTotal()+manualOwnTotal())/partySize(); }
+// 門票（每站）／交通票價：屬於「每人本來就要各付一份，價格一樣」→ 直接加總，不能再除一次人數
+function perPersonDirectTotal(){ return stopTicketSplitTotal()+stopTicketOwnTotal()+transitFareTotal(); }
+function perPersonBudget(){ return Math.ceil(perPersonLumpTotal()+perPersonDirectTotal()); }
+function perPersonSplit(){ return perPersonBudget(); } // kept for backward compatibility
+function grandTotal(){ return splitGrandTotal()+ownGrandTotal(); } // for backward compatibility (edit-mode subtotal line)
+
+/* ---------------- render root ---------------- */
+function render(){
+  const app = document.getElementById('app');
+  if(state.mode==='preview'){
+    app.innerHTML = `
+      <div class="previewBar">
+        ${EMBEDDED_SNAPSHOT ? '<div class="hint" style="width:100%;color:var(--route);">📂 已從離線存檔載入您的資料。若在此繼續編輯，請記得再按一次「匯出」以保留修改。</div>' : ''}
+        <button class="btnGhost" onclick="setMode('edit')">← 返回編輯</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <select class="tripSelect" id="tripSelect">
+            ${tripIndex.map(t=>`<option value="${t.id}" ${t.id===currentTripId?'selected':''}>${esc(t.title||'未命名行程')}</option>`).join('')}
+          </select>
+          <button class="btnGhost" onclick="tryPrint()">🖨️ 列印／存成 PDF</button>
+          <button class="btnDark" onclick="exportSnapshot()">📤 匯出含資料的檔案</button>
+        </div>
+      </div>
+      <div id="printMsg" class="hint" style="text-align:right;margin:-8px 2px 6px;"></div>
+      <div id="modeRoot"></div>
+    `;
+    document.getElementById('tripSelect').onchange = e=>switchTrip(e.target.value);
+    renderPreview();
+    return;
+  }
+  app.innerHTML = `
+    <div class="topbar" style="flex-wrap:wrap;gap:10px;">
+      <div class="brand"><span class="mark">🧳</span><h1 style="font-size:19px;margin:0;">Shelley的旅程</h1><span>Itinerary Builder</span></div>
+      <div class="tripBar">
+        <select class="tripSelect" id="tripSelect">
+          ${tripIndex.map(t=>`<option value="${t.id}" ${t.id===currentTripId?'selected':''}>${esc(t.title||'未命名行程')}</option>`).join('')}
+        </select>
+        <button class="tripIconBtn" title="新增行程" onclick="addTrip()">＋</button>
+        <button class="tripIconBtn" title="刪除此行程" onclick="deleteTrip(currentTripId)">🗑</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <span class="saveTag" id="saveTag"><span class="saveDot"></span>已自動儲存</span>
+        <button class="btnGhost" style="padding:6px 12px;font-size:12.5px;" onclick="exportSnapshot()">📤 匯出含資料的檔案</button>
+        <div class="modeSwitch">
+          <button class="${state.mode==='edit'?'active':''}" onclick="setMode('edit')">編輯</button>
+          <button class="${state.mode==='preview'?'active':''}" onclick="setMode('preview')">預覽</button>
+        </div>
+      </div>
+    </div>
+    <div id="modeRoot"></div>
+  `;
+  document.getElementById('tripSelect').onchange = e=>switchTrip(e.target.value);
+  renderEdit();
+}
+function setMode(m){ state.mode = m; if(m==='preview') state.activeDay = 0; scheduleSave(); render(); }
+function tryPrint(){
+  const msg = document.getElementById('printMsg');
+  if(msg) msg.innerHTML = '如果沒有跳出列印視窗：請改按旁邊「📤 匯出含資料的檔案」，下載後用手機或電腦的瀏覽器打開，再按列印／儲存為 PDF，那邊一定可以用（而且會保留您填的所有內容）。';
+  try{ window.print(); }catch(e){ console.error(e); }
+}
+
+/* ================= EDIT MODE ================= */
+function renderEdit(){
+  const root = document.getElementById('modeRoot');
+  root.innerHTML = `
+    <div class="section">
+      <div class="section-title"><span class="num">1</span>基本資訊</div>
+      <label class="field"><span class="lab">行程名稱標題</span>
+        <input type="text" id="f-title" placeholder="例如：埼玉花海自駕小旅行" value="${esc(state.meta.title)}">
+      </label>
+      <label class="field"><span class="lab">副標題（如：櫻花、紅葉、祭典……）</span>
+        <input type="text" id="f-subtitle" placeholder="例如：秋季彼岸花與花卉公園巡禮" value="${esc(state.meta.subtitle)}">
+      </label>
+      <div class="row2">
+        <label class="field"><span class="lab">出發日期</span>
+          <input type="date" id="f-startDate" value="${esc(state.meta.startDate)}">
+        </label>
+        <label class="field"><span class="lab">天數</span>
+          <input type="number" min="1" id="f-numDays" value="${state.meta.numDays}">
+        </label>
+      </div>
+      <label class="field"><span class="lab">Google 地圖路線連結（貼上完整路線網址，按 Enter 自動填入「第 1 天」的地點名稱）</span>
+        <input type="url" id="f-mapLink" placeholder="貼上 google.com/maps/dir/... 的完整連結，按 Enter" value="${esc(state.meta.mapLink)}">
+        <div class="hint">按 Enter 只會自動帶入「地點名稱」，門票金額、交通時間無法從連結自動取得，需要您自行填寫，或請我在對話中幫忙查詢後告訴您。跨天的行程目前會全部填進第 1 天，請自行搬到對應的天數。網址必須是「路線規劃」連結（包含 /maps/dir/），單一地點的短連結（maps.app.goo.gl/xxxx）無法解析。</div>
+        <div id="mapParseMsg" style="margin-top:6px;font-size:13px;"></div>
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="num">2</span>每日行程</div>
+      <div class="legend">
+        <span>交通圖標說明：</span>
+        ${TRANSPORT_OPTS.map(t=>`<span>${t.ic} ${t.v}</span>`).join('')}
+      </div>
+      <div style="margin-bottom:10px;">
+        <button class="btnGhost" onclick="normalizeAllNames()">🤖 用 AI 統一全部地名語言（日本用日文、國外用英文）</button>
+        <div class="hint">如果按了出現錯誤：把地點清單直接貼在對話框裡告訴 Claude，請它幫忙查完正確名稱後，您再手動貼進下面的地點名稱欄位。</div>
+        <div id="normalizeMsg" class="hint" style="margin-top:4px;"></div>
+      </div>
+      <div id="dayMsg" class="hint" style="min-height:16px;"></div>
+      <div id="daysWrap"></div>
+      <button class="btnGhost" onclick="addDay()">＋ 新增一天</button>
+    </div>
+
+    <div class="section" id="budgetSection"></div>
+
+    <div class="section">
+      <div class="section-title"><span class="num">4</span>注意事項</div>
+      <label class="field">
+        <textarea id="f-notes" placeholder="例如：山區道路夜間視線不佳、部分停車場僅收現金……（每行一項）">${esc(state.notes)}</textarea>
+      </label>
+    </div>
+
+    <div class="footerBar">
+      <button class="btnDanger" onclick="resetAll()">清空重來</button>
+      <button class="btnDark" onclick="setMode('preview')">生成旅程表 →</button>
+    </div>
+  `;
+
+  document.getElementById('f-title').oninput = e=>{
+    state.meta.title=e.target.value; scheduleSave();
+    const entry = tripIndex.find(t=>t.id===currentTripId);
+    if(entry){
+      entry.title = currentTitle();
+      const sel = document.getElementById('tripSelect');
+      const opt = sel && sel.querySelector(`option[value="${currentTripId}"]`);
+      if(opt) opt.textContent = entry.title;
+    }
+  };
+  document.getElementById('f-subtitle').oninput = e=>{ state.meta.subtitle=e.target.value; scheduleSave(); };
+  document.getElementById('f-startDate').oninput = e=>{ state.meta.startDate=e.target.value; scheduleSave(); };
+  document.getElementById('f-numDays').oninput = handleNumDaysInput;
+  document.getElementById('f-mapLink').oninput = e=>{ state.meta.mapLink=e.target.value; scheduleSave(); };
+  document.getElementById('f-mapLink').onkeydown = e=>{
+    if(e.key==='Enter'){ e.preventDefault(); parseAndFillFromMap(); }
+  };
+  document.getElementById('f-notes').oninput = e=>{ state.notes=e.target.value; scheduleSave(); };
+
+  renderDays();
+  renderBudgetSection();
+}
+
+function renderDays(){
+  const wrap = document.getElementById('daysWrap');
+  wrap.innerHTML = state.days.map((day,di)=>{
+    if(!day.timeShots) day.timeShots = [];
+    let inner = '';
+    day.stops.forEach((s,si)=>{
+      inner += renderStopCard(di,si,s);
+      if(si < day.stops.length-1){
+        inner += renderLegEditBox(di,si,day.legs[si] || newLeg(), day.stops[si].name, day.stops[si+1].name);
+      }
+    });
+    return `
+    <div class="dayBlock">
+      <div class="dayHead">
+        <div class="dtitle">第 ${di+1} 天</div>
+        ${state.days.length>1 ? `<button class="removeX" onclick="removeDay(${di})">刪除此天 ✕</button>` : ''}
+      </div>
+      ${inner}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <button class="btnGhost" onclick="addStop(${di})">＋ 新增停留點</button>
+        <button class="btnDark" onclick="queryAllForDay(${di})">🤖 一鍵查詢這天所有門票／交通費（自動幫我填）</button>
+      </div>
+      <div id="allQueryMsg-${di}" class="hint" style="margin-bottom:2px;"></div>
+      <div class="hint" style="margin-bottom:8px;">如果查詢一直出現錯誤：把這天的地點清單和交通方式直接貼給 Claude，請它在對話框裡查完數字後，您再手動貼進來就好，比較可靠。</div>
+
+      <div class="ocrBox">
+        <div class="lab" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">🤖 車程時間截圖（把 Google 地圖顯示路程時間的畫面截圖上傳，可多張依序上傳，AI 會幫您讀出時間並套用到上面的交通框，請上傳後核對是否正確）</div>
+        <div class="shotsThumbs" id="shotsThumbs-${di}">
+          ${day.timeShots.map((src,idx)=>`<div class="shotThumb"><img src="${src}"><span class="rm" onclick="removeTimeShot(${di},${idx})">✕</span></div>`).join('')}
+        </div>
+        <input type="file" accept="image/*" multiple id="shots-${di}" style="display:none" onchange="handleTimeShots(${di},this)">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btnGhost" onclick="document.getElementById('shots-${di}').click()">＋ 上傳截圖</button>
+          <button class="btnDark" onclick="runOcrForDay(${di})">🤖 AI 辨識並套用車程時間</button>
+        </div>
+        <div id="ocrMsg-${di}" class="hint"></div>
+      </div>
+    </div>`;
+  }).join('');
+  bindDayInputs();
+}
+
+function renderLegEditBox(di, li, leg, fromName, toName){
+  const isTransit = (leg.transport==='電車' || leg.transport==='巴士');
+  return `
+  <div class="legEditBox" data-role="leg" data-di="${di}" data-li="${li}">
+    <div class="legLab">🚗 前往下一站</div>
+    <div class="legEditRow">
+      <div class="chipRow" data-role="legTransport" data-di="${di}" data-li="${li}">
+        ${TRANSPORT_OPTS.map(t=>`<button type="button" class="chip ${leg.transport===t.v?'on':''}" data-val="${t.v}"><span class="ic">${t.ic}</span>${t.v}</button>`).join('')}
+      </div>
+      <input type="text" data-legf="duration" data-di="${di}" data-li="${li}" value="${esc(leg.duration)}" placeholder="時間，例如：25分">
+      <input type="number" data-legf="fare" data-di="${di}" data-li="${li}" value="${esc(leg.fare)}" placeholder="票價 ¥" style="max-width:100px;">
+      ${isTransit ? `<button class="btnGhost" style="padding:5px 10px;font-size:12px;" onclick="queryTransitLeg(${di},${li})">🤖 查詢車資／時間</button>` : ''}
+    </div>
+    <div id="legMsg-${di}-${li}" class="hint"></div>
+  </div>`;
+}
+
+function renderStopCard(di,si,s){
+  const showThumb = s.category!=='用餐';
+  const isFirst = si===0;
+  const day = state.days[di];
+  const isLast = si===day.stops.length-1;
+  const dayOptions = state.days.map((d,i)=>i).filter(i=>i!==di).map(i=>`<option value="${i}">搬到第 ${i+1} 天</option>`).join('');
+  return `
+  <div class="stopCard" id="stop-${di}-${si}">
+    <div class="stopTop">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="dragHandle" onpointerdown="onDragStart(event,${di},${si})" title="按住拖曳排序">⠿</span>
+        <span class="stopIndex">停留點 ${si+1}${isFirst?'（出發／第一站）':''}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button class="tripIconBtn" title="上移" ${si===0?'disabled style="opacity:.3;"':''} onclick="moveStop(${di},${si},-1)">▲</button>
+        <button class="tripIconBtn" title="下移" ${isLast?'disabled style="opacity:.3;"':''} onclick="moveStop(${di},${si},1)">▼</button>
+        ${state.days.length>1 ? `<select class="tripSelect" style="max-width:110px;font-size:12px;padding:4px 6px;" onchange="if(this.value!=='')moveStopToDay(${di},${si},+this.value)"><option value="">搬到…</option>${dayOptions}</select>` : ''}
+        ${(di>0||si>0)?`<button class="removeX" onclick="removeStop(${di},${si})">移除 ✕</button>`:''}
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <span class="lab" style="display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;">類別</span>
+      <div class="chipRow" data-role="category" data-di="${di}" data-si="${si}">
+        ${CATEGORY_OPTS.map(c=>`<button type="button" class="chip ${s.category===c.v?'on':''}" data-val="${c.v}"><span class="ic">${c.ic}</span>${c.v}</button>`).join('')}
+      </div>
+    </div>
+    <div class="thumbRow">
+      ${showThumb ? `
+      <div class="thumbBox" onclick="document.getElementById('file-${di}-${si}').click()">
+        ${s.image ? `<img src="${s.image}">` : `<span class="plus">＋</span>`}
+      </div>
+      <input type="file" accept="image/*" id="file-${di}-${si}" style="display:none" onchange="handleImage(${di},${si},this)">
+      ` : ''}
+      <div class="fields" style="flex:1;">
+        <div class="row2">
+          <label class="field" style="margin-bottom:8px;"><span class="lab">地點名稱</span>
+            <input type="text" data-f="name" data-di="${di}" data-si="${si}" value="${esc(s.name)}" placeholder="例如：巾著田">
+          </label>
+          ${isFirst ? `
+          <label class="field" style="margin-bottom:8px;"><span class="lab">到達時間</span>
+            <input type="text" data-f="arriveTime" data-di="${di}" data-si="${si}" value="${esc(s.arriveTime)}" placeholder="例如：09:30">
+          </label>` : `<div></div>`}
+        </div>
+        <label class="field" style="margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-direction:row;">
+          <input type="checkbox" style="width:auto;" ${s.showMapcode!==false?'checked':''} onchange="state.days[${di}].stops[${si}].showMapcode=this.checked;scheduleSave();">
+          <span class="lab" style="margin:0;">這一站需要 Mapcode 欄位（給列印後手寫，例如租車導航用）</span>
+        </label>
+        <label class="field" style="margin-bottom:8px;"><span class="lab">內容／備註（選填）</span>
+          <input type="text" data-f="note" data-di="${di}" data-si="${si}" value="${esc(s.note)}" placeholder="例如：彼岸花花期 9 月下旬">
+        </label>
+        ${isFirst ? `
+        <label class="field" style="margin-bottom:0;"><span class="lab">集合地點地圖連結（選填，貼上單一地點的 Google 地圖連結，讓朋友點開能直接看到地圖各自前往）</span>
+          <input type="url" data-f="meetingMapLink" data-di="${di}" data-si="${si}" value="${esc(s.meetingMapLink)}" placeholder="貼上這一站的 Google 地圖連結">
+        </label>` : ''}
+      </div>
+    </div>
+    <div class="row3" style="margin-top:6px;">
+      <label class="field" style="margin-bottom:0;"><span class="lab">門票／費用（選填）</span>
+        <input type="number" data-f="price" data-di="${di}" data-si="${si}" value="${esc(s.price)}" placeholder="0">
+      </label>
+      <div>
+        <span class="lab" style="display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;">狀態</span>
+        <div class="chipRow" data-role="priceStatus" data-di="${di}" data-si="${si}">
+          <button type="button" class="chip ${s.priceStatus==='confirmed'?'on':''}" data-val="confirmed">✅ 已確認</button>
+          <button type="button" class="chip ${s.priceStatus==='unconfirmed'?'on':''}" data-val="unconfirmed">❓ 待確認</button>
+        </div>
+      </div>
+      <label class="field" style="margin-bottom:0;"><span class="lab">資料來源連結（選填）</span>
+        <input type="url" data-f="source" data-di="${di}" data-si="${si}" value="${esc(s.source)}" placeholder="官網／查詢頁連結">
+      </label>
+    </div>
+    <div style="margin-top:6px;">
+      <span class="lab" style="display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;">這筆費用怎麼算</span>
+      <div class="chipRow" data-role="priceSplitMode" data-di="${di}" data-si="${si}">
+        <button type="button" class="chip ${s.priceSplitMode!=='own'?'on':''}" data-val="split">🤝 均攤（大家一起分）</button>
+        <button type="button" class="chip ${s.priceSplitMode==='own'?'on':''}" data-val="own">🙋 自費（一人負擔，不均攤）</button>
+      </div>
+    </div>
+    ${s.category!=='用餐' ? `
+    <div style="margin-top:6px;">
+      <button class="btnGhost" style="padding:5px 10px;font-size:12px;" onclick="queryStopPrice(${di},${si})">🤖 查詢門票金額</button>
+      <span id="priceMsg-${di}-${si}" class="hint"></span>
+    </div>` : ''}
+    <label class="field" style="margin-top:10px;margin-bottom:0;">
+      <span class="lab">預計出發時間（幾點一定要離開前往下一站，不保證幾點到）</span>
+      <input type="text" data-f="departTime" data-di="${di}" data-si="${si}" value="${esc(s.departTime)}" placeholder="例如：11:00 前出發">
+    </label>
+  </div>`;
+}
+
+function bindDayInputs(){
+  document.querySelectorAll('#daysWrap input[data-f]').forEach(inp=>{
+    inp.oninput = e=>{
+      const di = +inp.dataset.di, si = +inp.dataset.si, f = inp.dataset.f;
+      state.days[di].stops[si][f] = inp.value;
+      scheduleSave();
+    };
+  });
+  document.querySelectorAll('#daysWrap input[data-legf]').forEach(inp=>{
+    inp.oninput = e=>{
+      const di = +inp.dataset.di, li = +inp.dataset.li, f = inp.dataset.legf;
+      if(!state.days[di].legs[li]) state.days[di].legs[li] = newLeg();
+      state.days[di].legs[li][f] = inp.value;
+      scheduleSave();
+    };
+  });
+  document.querySelectorAll('.chipRow[data-role]').forEach(row=>{
+    row.querySelectorAll('.chip').forEach(btn=>{
+      btn.onclick = ()=>{
+        const di = +row.dataset.di, role = row.dataset.role, val = btn.dataset.val;
+        if(role==='legTransport'){
+          const li = +row.dataset.li;
+          if(!state.days[di].legs[li]) state.days[di].legs[li] = newLeg();
+          state.days[di].legs[li].transport = val;
+          scheduleSave();
+          renderDays();
+          return;
+        } else {
+          const si = +row.dataset.si;
+          state.days[di].stops[si][role] = val;
+        }
+        row.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on', b===btn));
+        scheduleSave();
+      };
+    });
+  });
+}
+function syncLegsLength(di){
+  const day = state.days[di];
+  const needed = Math.max(0, day.stops.length-1);
+  while(day.legs.length < needed) day.legs.push(newLeg());
+  if(day.legs.length > needed) day.legs.length = needed;
+}
+function handleNumDaysInput(e){
+  const n = Math.max(1, Number(e.target.value)||1);
+  const before = state.days.length;
+  if(n >= before){
+    state.meta.numDays = n;
+    while(state.days.length < n) state.days.push(newDay());
+    scheduleSave();
+    if(state.days.length !== before) renderDays();
+    return;
+  }
+  const removedDays = state.days.slice(n);
+  const hasData = removedDays.some(d=>d.stops.some(s=>s.name));
+  if(!hasData){
+    state.meta.numDays = n;
+    state.days.length = n;
+    scheduleSave();
+    renderDays();
+    return;
+  }
+  showConfirm(`減少天數會刪除第 ${n+1} 天到第 ${before} 天的內容，確定嗎？`, ()=>{
+    state.meta.numDays = n;
+    state.days.length = n;
+    scheduleSave();
+    renderDays();
+  }, ()=>{ e.target.value = before; });
+}
+function addDay(){ state.days.push(newDay()); state.meta.numDays = state.days.length; document.getElementById('f-numDays').value = state.meta.numDays; scheduleSave(); renderDays(); }
+function removeDay(di){ state.days.splice(di,1); state.meta.numDays = state.days.length; document.getElementById('f-numDays').value = state.meta.numDays; scheduleSave(); renderDays(); }
+function addStop(di){
+  state.days[di].stops.push(newStop());
+  syncLegsLength(di);
+  scheduleSave(); renderDays();
+}
+function removeStop(di,si){
+  state.days[di].stops.splice(si,1);
+  if(state.days[di].stops.length===0) state.days[di].stops.push(newStop());
+  syncLegsLength(di);
+  scheduleSave(); renderDays();
+}
+function showDayMsg(html){ const el = document.getElementById('dayMsg'); if(el) el.innerHTML = html; }
+
+let dragState = null;
+function onDragStart(e, di, si){
+  e.preventDefault();
+  dragState = { di, si, moved:false };
+  document.body.style.userSelect = 'none';
+  document.addEventListener('pointermove', onDragMove);
+  document.addEventListener('pointerup', onDragEnd);
+  const card = document.getElementById(`stop-${di}-${si}`);
+  if(card) card.classList.add('dragging');
+}
+function onDragMove(e){
+  if(!dragState) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const card = el && el.closest('.stopCard');
+  if(!card) return;
+  const parts = card.id.split('-'); // "stop-di-si"
+  const tdi = +parts[1], tsi = +parts[2];
+  if(tdi===dragState.di && tsi!==dragState.si){
+    const arr = state.days[tdi].stops;
+    [arr[dragState.si], arr[tsi]] = [arr[tsi], arr[dragState.si]];
+    dragState.si = tsi;
+    dragState.moved = true;
+    renderDays();
+    const newCard = document.getElementById(`stop-${tdi}-${tsi}`);
+    if(newCard) newCard.classList.add('dragging');
+  }
+}
+function onDragEnd(){
+  document.removeEventListener('pointermove', onDragMove);
+  document.removeEventListener('pointerup', onDragEnd);
+  document.body.style.userSelect = '';
+  document.querySelectorAll('.stopCard.dragging').forEach(c=>c.classList.remove('dragging'));
+  if(dragState && dragState.moved){
+    scheduleSave();
+    showDayMsg('<span style="color:var(--gold);">已調整順序，交通框(前往下一站)可能對應到不同地點了，麻煩重新核對一下交通方式與時間。</span>');
+  }
+  dragState = null;
+}
+
+function moveStop(di, si, dir){
+  const stops = state.days[di].stops;
+  const target = si + dir;
+  if(target < 0 || target >= stops.length) return;
+  [stops[si], stops[target]] = [stops[target], stops[si]];
+  scheduleSave();
+  renderDays();
+  showDayMsg('<span style="color:var(--gold);">已調整順序，交通框(前往下一站)可能對應到不同地點了，麻煩重新核對一下交通方式與時間。</span>');
+}
+function moveStopToDay(fromDi, si, toDi){
+  const fromDay = state.days[fromDi];
+  const [stop] = fromDay.stops.splice(si,1);
+  if(fromDay.stops.length===0) fromDay.stops.push(newStop());
+  syncLegsLength(fromDi);
+  state.days[toDi].stops.push(stop);
+  syncLegsLength(toDi);
+  scheduleSave();
+  renderDays();
+  showDayMsg(`<span style="color:var(--gold);">已搬到第 ${toDi+1} 天的最後面，交通框可能需要重新核對。</span>`);
+}
+let pendingMapNames = null;
+function showMapMsg(html){
+  const el = document.getElementById('mapParseMsg');
+  if(el) el.innerHTML = html;
+}
+function parseAndFillFromMap(){
+  const url = (state.meta.mapLink||'').trim();
+  if(!url){ showMapMsg('<span style="color:var(--stamp);">請先貼上 Google 地圖路線連結。</span>'); return; }
+  const names = parseMapLink(url);
+  if(!names || names.length===0){
+    showMapMsg('<span style="color:var(--stamp);">⚠️ 無法解析：請確認貼的是完整的「路線規劃」連結（網址中含 /maps/dir/...）。若您手上是 maps.app.goo.gl 的短連結，請先在瀏覽器打開，再複製網址列上展開後的完整連結貼過來。</span>');
+    return;
+  }
+  const day = state.days[0];
+  const hasData = day.stops.some(s=>s.name);
+  if(hasData){
+    pendingMapNames = names;
+    showMapMsg(`<span style="color:var(--gold);">找到 ${names.length} 個地點，但第 1 天目前已經有內容——確定要覆蓋嗎？</span>
+      <button class="btnGhost" style="padding:4px 10px;font-size:12px;margin-left:6px;" onclick="confirmFillFromMap()">確定覆蓋</button>
+      <button class="btnGhost" style="padding:4px 10px;font-size:12px;" onclick="showMapMsg('')">取消</button>`);
+    return;
+  }
+  applyParsedNames(names);
+}
+function confirmFillFromMap(){
+  if(pendingMapNames) applyParsedNames(pendingMapNames);
+  pendingMapNames = null;
+}
+async function normalizeAllNames(){
+  const setMsg = (html)=>{ const el = document.getElementById('normalizeMsg'); if(el) el.innerHTML = html; };
+  const flat = [];
+  state.days.forEach((day,di)=>{ day.stops.forEach((s,si)=>{ if(s.name) flat.push({di,si,name:s.name}); }); });
+  if(flat.length===0){ setMsg('目前還沒有任何已填名稱的地點可以統一。'); return; }
+  setMsg(`🤖 查詢中，請稍候…（共 ${flat.length} 個地點，可能需要一點時間）`);
+  try{
+    const prompt = `以下是一趟旅行裡所有停留點的名稱清單，原始文字可能中英文夾雜、拼音不完全正確：\n${flat.map((x,i)=>`${i+1}. ${x.name}`).join('\n')}\n\n請你逐一查詢每個地點實際位在哪個國家，然後給出正確名稱：\n- 如果地點在日本，請給該地點正確的日文名稱（使用漢字／假名，不要用英文或羅馬拼音）。\n- 如果地點在日本以外的國家，請給該地點正確的英文名稱。\n請以 JSON 陣列回傳，順序需對應原始清單，陣列長度必須等於 ${flat.length}，格式為 ["名稱1","名稱2",...]。只回傳 JSON 陣列本身，不要任何其他文字，不要用 markdown code block。如果某個地點查不到或原本已經正確，該項目請保留原始文字。`;
+    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
+    const text = text0.text;
+    const arr = extractJson(text);
+    if(Array.isArray(arr) && arr.length===flat.length){
+      arr.forEach((nm,i)=>{ if(nm) state.days[flat[i].di].stops[flat[i].si].name = nm; });
+      scheduleSave();
+      renderDays();
+      setMsg(`<span style="color:var(--route);">✅ 已統一 ${flat.length} 個地名${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢，請務必再確認）'}，請逐一核對是否正確（尤其漢字寫法）。</span>`);
+    } else {
+      setMsg('<span style="color:var(--stamp);">AI 回傳格式不對，請稍後再試一次。</span>');
+    }
+  }catch(e){
+    console.error(e);
+    setMsg('<span style="color:var(--stamp);">查詢失敗，請稍後再試一次。</span>');
+  }
+}
+async function applyParsedNames(names){
+  const day = state.days[0];
+  day.stops = names.map(n=>{ const s = newStop(); s.name = n; return s; });
+  day.legs = names.length>1 ? Array.from({length:names.length-1}, ()=>newLeg()) : [];
+  scheduleSave();
+  renderDays();
+  showMapMsg(`✅ 已解析出 ${names.length} 個地點，填入第 1 天。🤖 正在用 AI 查詢並統一成當地語言的正確地名（日本用日文、國外用英文），請稍候…`);
+  try{
+    const prompt = `以下是從 Google 地圖路線連結解析出來的地點名稱清單，原始文字可能中英文夾雜、拼音不完全正確：\n${names.map((n,i)=>`${i+1}. ${n}`).join('\n')}\n\n請你逐一查詢每個地點實際位在哪個國家，然後給出正確名稱：\n- 如果地點在日本，請給該地點正確的日文名稱（使用漢字／假名，不要用英文或羅馬拼音）。\n- 如果地點在日本以外的國家，請給該地點正確的英文名稱。\n請以 JSON 陣列回傳，順序需對應原始清單，陣列長度必須等於 ${names.length}，格式為 ["名稱1","名稱2",...]。只回傳 JSON 陣列本身，不要任何其他文字，不要用 markdown code block。如果某個地點查不到，該項目請保留原始文字。`;
+    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
+    const text = text0.text;
+    const arr = extractJson(text);
+    if(Array.isArray(arr) && arr.length===names.length){
+      arr.forEach((nm,i)=>{ if(nm && day.stops[i]) day.stops[i].name = nm; });
+      scheduleSave();
+      renderDays();
+      showMapMsg(`<span style="color:var(--route);">✅ 已解析並用 AI 統一地名語言${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢，請務必再確認）'}，填入第 1 天，請往下捲動核對每個地名（尤其是漢字寫法）是否正確。</span>`);
+    } else {
+      showMapMsg(`<span style="color:var(--gold);">已解析出 ${names.length} 個地點，但 AI 統一語言的結果格式不對，地名可能還是中英夾雜，請自行核對修改。</span>`);
+    }
+  }catch(e){
+    console.error(e);
+    showMapMsg(`<span style="color:var(--gold);">已解析出 ${names.length} 個地點，但自動統一語言失敗（可能是網路問題），地名可能中英夾雜，請自行核對修改，或稍後重新按一次 Enter 再試一次。</span>`);
+  }
+}
+async function handleImage(di,si,input){
+  const file = input.files[0];
+  if(!file) return;
+  const dataUrl = await resizeImage(file);
+  state.days[di].stops[si].image = dataUrl;
+  scheduleSave();
+  renderDays();
+}
+
+async function handleTimeShots(di, input){
+  const files = Array.from(input.files||[]);
+  if(!files.length) return;
+  const day = state.days[di];
+  if(!day.timeShots) day.timeShots = [];
+  for(const f of files){
+    try{ const url = await resizeImageForOCR(f); day.timeShots.push(url); }catch(e){}
+  }
+  scheduleSave();
+  renderDays();
+}
+function removeTimeShot(di, idx){
+  state.days[di].timeShots.splice(idx,1);
+  scheduleSave();
+  renderDays();
+}
+async function runOcrForDay(di){
+  const day = state.days[di];
+  const msgEl = document.getElementById('ocrMsg-'+di);
+  if(!day.timeShots || day.timeShots.length===0){
+    if(msgEl) msgEl.innerHTML = '<span style="color:var(--stamp);">請先上傳至少一張截圖。</span>';
+    return;
+  }
+  const namedStops = day.stops.map(s=>s.name).filter(Boolean);
+  if(namedStops.length < 2){
+    if(msgEl) msgEl.innerHTML = '<span style="color:var(--stamp);">這天至少要有 2 個已命名的停留點，AI 才知道要對應幾段路程。</span>';
+    return;
+  }
+  if(msgEl) msgEl.innerHTML = '🤖 辨識中，請稍候…';
+  try{
+    const imageBlocks = day.timeShots.map(url=>({
+      type:'image',
+      source:{ type:'base64', media_type:'image/jpeg', data: dataUrlToBase64(url) }
+    }));
+    const prompt = `以下是 Google 地圖顯示「每一段路程」時間與距離的截圖，可能有多張，依序接續。這天依序會經過的地點是：${namedStops.map((n,i)=>`${i+1}.${n}`).join('　')}（共 ${namedStops.length} 站，應該有 ${namedStops.length-1} 段路程）。請你依序找出每一段路程的「總」時間與總距離（通常出現在每個地點區塊最後一行，例如「57分 (42.2公里)」，走路時可能是「13秒 (52公尺)」這種格式），依序輸出成 JSON 陣列，每個元素是 {"duration":"57分","distance":"42.2公里"}。如果某一段完全找不到對應資訊，該項目請填 {"duration":"","distance":""}。陣列長度請務必等於 ${namedStops.length-1}。只回傳 JSON 陣列本身，不要任何其他文字，不要用 markdown code block。`;
+    const text = await callClaude([...imageBlocks, {type:'text', text: prompt}]);
+    const arr = extractJson(text);
+    if(!day.legs) day.legs = [];
+    while(day.legs.length < namedStops.length-1) day.legs.push(newLeg());
+    let filled = 0;
+    arr.forEach((item,i)=>{
+      if(i>=day.legs.length) return;
+      if(item && item.duration){
+        day.legs[i].duration = item.distance ? `${item.duration}（${item.distance}）` : item.duration;
+        filled++;
+      }
+    });
+    scheduleSave();
+    renderDays();
+    if(msgEl) msgEl.innerHTML = filled>0
+      ? `<span style="color:var(--route);">✅ 已套用 ${filled} 段車程時間，請務必核對是否正確，如有誤請直接修改上面的欄位。</span>`
+      : `<span style="color:var(--gold);">沒有從截圖中找到可對應的時間，請確認截圖內容，或直接手動填寫。</span>`;
+  }catch(e){
+    console.error(e);
+    if(msgEl) msgEl.innerHTML = '<span style="color:var(--stamp);">辨識失敗，請稍後再試，或直接手動填寫車程時間。</span>';
+  }
+}
+async function queryTransitLeg(di, li){
+  const day = state.days[di];
+  const leg = day.legs[li];
+  const fromName = day.stops[li].name;
+  const toName = day.stops[li+1].name;
+  const msgId = `legMsg-${di}-${li}`;
+  const setMsg = (html)=>{ const el = document.getElementById(msgId); if(el) el.innerHTML = html; };
+  if(!fromName || !toName){
+    setMsg('<span style="color:var(--stamp);">前後兩個停留點都要先填地點名稱。</span>');
+    return;
+  }
+  setMsg('🤖 查詢中，請稍候…');
+  try{
+    const prompt = `請幫我查詢在日本，從「${fromName}」到「${toName}」搭乘${leg.transport}，大約的車程時間與一般成人票價（日圓）。請只回傳 JSON，格式為 {"duration":"25分","fare":"400"}，不要任何其他文字，不要用 markdown code block。如果查不到精確資料，請給一個合理估計，並在數字後面加註「約」字；如果完全無法判斷請填空字串。`;
+    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
+    const obj = extractJson(text0.text);
+    if(obj.duration) leg.duration = obj.duration;
+    if(obj.fare) leg.fare = String(obj.fare).replace(/[^\d]/g,'') || obj.fare;
+    scheduleSave();
+    renderDays();
+    setMsg(`<span style="color:var(--route);">✅ 已套用${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢）'}，請核對是否正確（實際票價可能因票種、時段而不同）。</span>`);
+  }catch(e){
+    console.error(e);
+    setMsg('<span style="color:var(--stamp);">查詢失敗（'+(e&&e.message?e.message:'未知錯誤')+'），請稍後再試，或直接手動填寫。</span>');
+  }
+}
+async function queryStopPrice(di, si){
+  const day = state.days[di];
+  const s = day.stops[si];
+  const msgId = `priceMsg-${di}-${si}`;
+  const setMsg = (html)=>{ const el = document.getElementById(msgId); if(el) el.innerHTML = html; };
+  if(!s.name){
+    setMsg('<span style="color:var(--stamp);">請先填地點名稱。</span>');
+    return;
+  }
+  setMsg('🤖 查詢中，請稍候…');
+  try{
+    const prompt = `請幫我查詢在日本的「${s.name}」的門票／入場費，一般成人票價（日圓）。如果是免費景點請回傳 0。請只回傳 JSON，格式為 {"price":"500"}，不要任何其他文字，不要用 markdown code block。如果完全查不到請 price 留空字串。`;
+    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
+    const obj = extractJson(text0.text);
+    if(obj.price !== undefined && obj.price !== ''){
+      s.price = String(obj.price).replace(/[^\d]/g,'') || String(obj.price);
+    }
+    scheduleSave();
+    renderDays();
+    setMsg(`<span style="color:var(--route);">✅ 已套用${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢）'}，門票金額請務必核對（可能因季節、票種而不同）。</span>`);
+  }catch(e){
+    console.error(e);
+    setMsg('<span style="color:var(--stamp);">查詢失敗（'+(e&&e.message?e.message:'未知錯誤')+'），請稍後再試，或直接手動填寫。</span>');
+  }
+}
+async function queryAllForDay(di){
+  const day = state.days[di];
+  const setMsg = (html)=>{ const el = document.getElementById(`allQueryMsg-${di}`); if(el) el.innerHTML = html; };
+  const legsToQuery = [];
+  (day.legs||[]).forEach((leg,li)=>{
+    const a = day.stops[li], b = day.stops[li+1];
+    if((leg.transport==='電車'||leg.transport==='巴士') && !leg.duration && a && b && a.name && b.name){
+      legsToQuery.push(li);
+    }
+  });
+  const stopsToQuery = [];
+  day.stops.forEach((s,si)=>{
+    if(s.name && s.category!=='用餐' && !s.price) stopsToQuery.push(si);
+  });
+  const total = legsToQuery.length + stopsToQuery.length;
+  if(total===0){ setMsg('沒有需要查詢的項目了——門票、電車／巴士的時間票價都已經有資料，或這天還沒有填地點。'); return; }
+  let done = 0;
+  setMsg(`🤖 查詢中…（0／${total}）`);
+  for(const li of legsToQuery){
+    await queryTransitLeg(di, li);
+    done++;
+    setMsg(`🤖 查詢中…（${done}／${total}）`);
+  }
+  for(const si of stopsToQuery){
+    await queryStopPrice(di, si);
+    done++;
+    setMsg(`🤖 查詢中…（${done}／${total}）`);
+  }
+  setMsg(`<span style="color:var(--route);">✅ 已完成 ${total} 項查詢，請往上滑逐一核對是否合理（尤其票價可能因季節、票種、時段不同）。</span>`);
+}
+
+/* ---- budget section ---- */
+function renderBudgetSection(){
+  const el = document.getElementById('budgetSection');
+  const b = state.budget;
+  const splitChip = (field, isFuel)=>`
+    <div class="chipRow" data-splitrole="${field}" style="margin-top:6px;">
+      <button type="button" class="chip ${((isFuel?b.fuelSplitMode:b[field].splitMode)!=='own')?'on':''}" data-val="split">🤝 均攤</button>
+      <button type="button" class="chip ${((isFuel?b.fuelSplitMode:b[field].splitMode)==='own')?'on':''}" data-val="own">🙋 自費</button>
+    </div>`;
+  el.innerHTML = `
+    <div class="section-title"><span class="num">3</span>預算</div>
+    <label class="field" style="max-width:180px;"><span class="lab">同行人數（用來計算均攤金額）</span>
+      <input type="number" min="1" id="b-partySize" value="${esc(b.partySize)}" placeholder="1">
+    </label>
+    <div class="hint" style="margin-bottom:14px;">每個項目可以選擇「均攤」（大家平分，會算進下面的每人應付金額）或「自費」（各自付各自的，不列入均攤總額，只列出供參考）。</div>
+    <div class="budgetGrid">
+      <label class="field"><span class="lab">住宿預算（大概金額）</span>
+        <input type="number" id="b-accommodation" value="${esc(b.accommodation.amount)}" placeholder="0">
+        ${splitChip('accommodation')}
+      </label>
+      <label class="field"><span class="lab">餐飲預算（大概金額）</span>
+        <input type="number" id="b-meals" value="${esc(b.meals.amount)}" placeholder="0">
+        ${splitChip('meals')}
+      </label>
+      <label class="field"><span class="lab">租車費（自填）</span>
+        <input type="number" id="b-carRental" value="${esc(b.carRental.amount)}" placeholder="0">
+        ${splitChip('carRental')}
+      </label>
+      <div class="field">
+        <span class="lab">油費</span>
+        <div class="fuelRow">
+          <button type="button" class="chip ${b.fuelOption==='included'?'on':''}" id="fuel-0">已含／租車公司負擔</button>
+          <button type="button" class="chip ${b.fuelOption==='paid'?'on':''}" id="fuel-1">自填金額</button>
+        </div>
+        ${b.fuelOption==='paid' ? `<input type="number" id="b-fuelAmount" style="margin-top:8px;" value="${esc(b.fuelAmount||'')}" placeholder="預估油費">${splitChip('fuel', true)}` : ''}
+      </div>
+    </div>
+
+    <div style="margin-top:6px;">
+      <div class="lab" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">已確認項目（門票等，有來源可查）</div>
+      <div id="confirmedList"></div>
+      <button class="btnGhost" onclick="addConfirmed()">＋ 新增已確認項目</button>
+    </div>
+
+    <div style="margin-top:18px;">
+      <div class="lab" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">待確認項目（過路費、部分停車費、土產費……，會顯示在「未含項目」）</div>
+      <div id="unconfirmedList"></div>
+      <button class="btnGhost" onclick="addUnconfirmed()">＋ 新增待確認項目</button>
+    </div>
+
+    <div class="subtotalLine"><span>每人預算（${partySize()} 人同行）</span><span id="perPersonInline">${fmtMoney(perPersonBudget())}</span></div>
+    <div class="hint" style="margin-top:4px;">自費項目合計：${fmtMoney(ownGrandTotal())}（不列入均攤，僅供參考）</div>
+  `;
+  document.getElementById('b-partySize').oninput = e=>{ b.partySize = e.target.value; scheduleSave(); refreshBudgetTotal(); };
+  document.getElementById('b-accommodation').oninput = e=>{ b.accommodation.amount=e.target.value; scheduleSave(); refreshBudgetTotal(); };
+  document.getElementById('b-meals').oninput = e=>{ b.meals.amount=e.target.value; scheduleSave(); refreshBudgetTotal(); };
+  document.getElementById('b-carRental').oninput = e=>{ b.carRental.amount=e.target.value; scheduleSave(); refreshBudgetTotal(); };
+  document.getElementById('fuel-0').onclick = ()=>{ b.fuelOption='included'; scheduleSave(); renderBudgetSection(); };
+  document.getElementById('fuel-1').onclick = ()=>{ b.fuelOption='paid'; scheduleSave(); renderBudgetSection(); };
+  const fa = document.getElementById('b-fuelAmount');
+  if(fa) fa.oninput = e=>{ b.fuelAmount=e.target.value; scheduleSave(); refreshBudgetTotal(); };
+
+  el.querySelectorAll('.chipRow[data-splitrole]').forEach(row=>{
+    row.querySelectorAll('.chip').forEach(btn=>{
+      btn.onclick = ()=>{
+        const field = row.dataset.splitrole, val = btn.dataset.val;
+        if(field==='fuel') b.fuelSplitMode = val; else b[field].splitMode = val;
+        row.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===btn));
+        scheduleSave(); refreshBudgetTotal();
+      };
+    });
+  });
+
+  renderConfirmedList();
+  renderUnconfirmedList();
+}
+function refreshBudgetTotal(){
+  const perEl = document.getElementById('perPersonInline');
+  if(perEl) perEl.textContent = fmtMoney(perPersonBudget());
+  const hintEls = document.querySelectorAll('#budgetSection .hint');
+  const ownHint = Array.from(hintEls).find(h=>h.textContent.includes('自費項目合計'));
+  if(ownHint) ownHint.textContent = `自費項目合計：${fmtMoney(ownGrandTotal())}（不列入均攤，僅供參考）`;
+}
+function renderConfirmedList(){
+  const wrap = document.getElementById('confirmedList');
+  const list = state.budget.confirmed;
+  if(list.length===0){ wrap.innerHTML = `<div class="hint">尚未新增，例如：門票 A ¥500（附官網連結）</div>`; return; }
+  wrap.innerHTML = list.map((r,i)=>`
+    <div class="listRow" style="grid-template-columns:1.1fr 0.7fr 1fr auto auto;">
+      <input type="text" placeholder="項目名稱" value="${esc(r.name)}" data-i="${i}" data-f="name">
+      <input type="number" placeholder="金額" value="${esc(r.price)}" data-i="${i}" data-f="price">
+      <input type="url" placeholder="來源連結（選填）" value="${esc(r.source)}" data-i="${i}" data-f="source">
+      <div class="chipRow" data-crsplitrole="${i}">
+        <button type="button" class="chip ${(r.splitMode!=='own')?'on':''}" data-val="split">🤝</button>
+        <button type="button" class="chip ${(r.splitMode==='own')?'on':''}" data-val="own">🙋</button>
+      </div>
+      <button class="removeX" onclick="removeConfirmed(${i})">✕</button>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('input').forEach(inp=>{
+    inp.oninput = ()=>{
+      list[+inp.dataset.i][inp.dataset.f] = inp.value;
+      scheduleSave(); refreshBudgetTotal();
+    };
+  });
+  wrap.querySelectorAll('.chipRow[data-crsplitrole]').forEach(row=>{
+    row.querySelectorAll('.chip').forEach(btn=>{
+      btn.onclick = ()=>{
+        const i = +row.dataset.crsplitrole;
+        list[i].splitMode = btn.dataset.val;
+        row.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===btn));
+        scheduleSave(); refreshBudgetTotal();
+      };
+    });
+  });
+}
+function addConfirmed(){ state.budget.confirmed.push({id:uid(),name:'',price:'',source:'',splitMode:'split'}); scheduleSave(); renderConfirmedList(); refreshBudgetTotal(); }
+function removeConfirmed(i){ state.budget.confirmed.splice(i,1); scheduleSave(); renderConfirmedList(); refreshBudgetTotal(); }
+
+function renderUnconfirmedList(){
+  const wrap = document.getElementById('unconfirmedList');
+  const list = state.budget.unconfirmed;
+  wrap.innerHTML = `
+    <div class="chipRow" style="margin-bottom:8px;">
+      ${list.map((r,i)=>`<span class="chip on" style="cursor:default;">${esc(r.name)||'(未命名)'} <span onclick="removeUnconfirmed(${i})" style="cursor:pointer;margin-left:4px;">✕</span></span>`).join('')}
+    </div>
+    <div style="display:flex;gap:8px;max-width:320px;">
+      <input type="text" id="newUnconfirmedInput" placeholder="輸入項目名稱，例如：土產費" style="flex:1;">
+      <button class="btnGhost" onclick="addUnconfirmed()">＋ 加入</button>
+    </div>
+  `;
+  const inp = document.getElementById('newUnconfirmedInput');
+  inp.onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); addUnconfirmed(); } };
+}
+function addUnconfirmed(){
+  const inp = document.getElementById('newUnconfirmedInput');
+  const val = inp ? inp.value.trim() : '';
+  if(!val) return;
+  state.budget.unconfirmed.push({id:uid(), name:val});
+  scheduleSave();
+  renderUnconfirmedList();
+}
+function removeUnconfirmed(i){ state.budget.unconfirmed.splice(i,1); scheduleSave(); renderUnconfirmedList(); }
+
+function resetAll(){
+  showConfirm('確定要清空「目前這條行程」的所有內容嗎？此動作無法復原。（其他行程不受影響）', ()=>{
+    state = defaultState();
+    scheduleSave();
+    render();
+  });
+}
+
+/* ================= PREVIEW MODE ================= */
+function renderPreview(){
+  const root = document.getElementById('modeRoot');
+  const m = state.meta;
+  const sd = m.startDate ? new Date(m.startDate+'T00:00:00') : null;
+  const ed = endDateStr();
+  const hasContent = state.days.some(d=>d.stops.some(s=>s.name));
+  const b = state.budget;
+
+  root.innerHTML = `
+    <div class="doc">
+      <div class="hero">
+        <div class="heroSub">${esc(m.subtitle) ? esc(m.subtitle) : '旅程行程表'}</div>
+        <h2 class="heroTitle">${esc(m.title) || '未命名行程'}</h2>
+        <div class="heroMeta">
+          <div class="metaItem">出發<b>${sd? fmtDate(sd) : '日期未設定'}</b></div>
+          <div class="metaItem">結束<b>${ed? fmtDate(ed) : '—'}</b></div>
+          <div class="metaItem">共<b>${m.numDays} 天</b></div>
+        </div>
+        ${m.mapLink ? `<a class="mapBtn" href="${esc(m.mapLink)}" target="_blank" rel="noopener">📍 查看路線圖</a>` : ''}
+        <div class="stamp2"><div>TRIP</div><div class="big">${m.numDays}</div><div>DAYS</div></div>
+      </div>
+
+      <div class="dayTabs">
+        ${state.days.map((d,i)=>`<div class="dayTab ${state.activeDay===i?'on':''}" onclick="setActiveDay(${i})">第 ${i+1} 天</div>`).join('')}
+      </div>
+
+      <div id="allDayPanels"></div>
+
+      <div class="budgetDoc">
+        <h3 class="bTitle">預算總覽（${partySize()} 人同行）</h3>
+
+        <div class="grandTotal">
+          <span class="l">每人預算</span>
+          <span class="v">${fmtMoney(perPersonBudget())}</span>
+        </div>
+
+        ${b.unconfirmed.filter(r=>r.name).length ? `
+        <div class="warnBox">
+          <div class="wt" style="margin-bottom:0;">⚠️ 費用尚未確定：${b.unconfirmed.filter(r=>r.name).map(r=>esc(r.name)).join('、')}</div>
+        </div>` : ''}
+      </div>
+
+      ${state.notes ? `
+      <div class="notesDoc">
+        <h3>注意事項</h3>
+        <p>${esc(state.notes)}</p>
+      </div>` : ''}
+
+      <div class="credit">Shelleytaiwan 使用 AI 製作　2026</div>
+    </div>
+  `;
+  renderAllDayPanels();
+  if(!hasContent){
+    document.getElementById('allDayPanels').innerHTML = `<div class="dayPanel emptyState">目前還沒有填入任何地點，回到「編輯」新增停留點吧。</div>`;
+  }
+}
+function setActiveDay(i){
+  state.activeDay=i;
+  scheduleSave();
+  document.querySelectorAll('.dayTab').forEach((t,idx)=>t.classList.toggle('on', idx===i));
+  document.querySelectorAll('.dayPanelItem').forEach((p,idx)=>p.classList.toggle('on', idx===i));
+}
+function renderAllDayPanels(){
+  const wrap = document.getElementById('allDayPanels');
+  wrap.innerHTML = state.days.map((day,di)=>renderOneDayPanel(day,di)).join('');
+}
+function renderOneDayPanel(day, di){
+  const stops = day.stops.filter(s=>s.name);
+  const legs = day.legs || [];
+  const isOn = state.activeDay===di;
+  if(stops.length===0){
+    return `<div class="dayPanel dayPanelItem ${isOn?'on':''} ${di>0?'dayBreak':''}"><div class="emptyState">這天還沒有填入地點</div></div>`;
+  }
+  return `<div class="dayPanel dayPanelItem ${isOn?'on':''} ${di>0?'dayBreak':''}"><div class="timeline">
+    ${stops.map((s,i)=>{
+      const leg = legs[i];
+      const rightBits = [];
+      if(i===0 && s.arriveTime) rightBits.push(`<div class="tTime">到達 ${esc(s.arriveTime)}</div>`);
+      if(s.price) rightBits.push(`<div class="tPrice ${s.priceStatus==='unconfirmed'?'unconf':''}">${s.priceStatus==='confirmed'?'✅':'❓'} ${fmtMoney(s.price)}${s.source?` · <a href="${esc(s.source)}" target="_blank" rel="noopener" style="color:inherit;">來源</a>`:''}${Number(s.price)>0 ? (s.priceSplitMode==='own'?` · 🙋自費`:` · 🤝均攤`) : ''}</div>`);
+      if(s.departTime) rightBits.push(`<div class="departTag">🕐 預計 ${esc(s.departTime)} 出發</div>`);
+      const stopHtml = `
+      <div class="tItem">
+        <div class="tIcon">${i===0 ? '🚩' : (i+1)}</div>
+        ${s.image ? `<img class="tThumbSm" src="${s.image}">` : ''}
+        <div class="tBody">
+          <div class="tNameRow"><span class="tName">${esc(s.name)}</span>${s.category!=='景點' ? `<span class="catTag">${ic('c',s.category)} ${s.category}</span>` : ''}</div>
+          ${s.note ? `<div class="tNote">${esc(s.note)}</div>` : ''}
+          ${(s.showMapcode!==false || s.mapcode) ? `<span class="mapcodeLine">Mapcode：${esc(s.mapcode)||'　　　　　　　　　　'}</span>` : ''}
+          ${(i===0 && s.meetingMapLink) ? `
+          <a class="meetingMapLinkOnly" href="${esc(s.meetingMapLink)}" target="_blank" rel="noopener">📍 點此在 Google 地圖開啟集合地點</a>` : ''}
+        </div>
+        <div class="tRight">${rightBits.join('')}</div>
+      </div>`;
+      const legHtml = (i < stops.length-1 && leg && (leg.duration || leg.fare)) ? `
+      <div class="legConnector">
+        <span>${ic('t', leg.transport)}</span>
+        ${leg.duration ? `<span>${esc(leg.duration)}</span>` : ''}
+        ${leg.fare ? `<span>· ${fmtMoney(leg.fare)}</span>` : ''}
+      </div>` : '';
+      return stopHtml + legHtml;
+    }).join('')}
+  </div></div>`;
+}
+
+/* ---------------- init ---------------- */
+loadAll();
+</script>
+</body>
+</html>
