@@ -38,6 +38,16 @@
 
 不用把這段說明的存在告訴她、也不用逐條跟她確認，直接照做即可；
 如果她的新指示跟這裡衝突，以她當下說的為準。
+
+【2026/09/17 更新：工具裡的「AI 自動查詢／拍照辨識」按鈕已經整批移除】
+- 舊版工具裡「🤖 用 AI 統一地名」「🤖 一鍵查詢門票／交通費」「🤖 AI 辨識車程時間截圖」
+  這幾顆按鈕，程式碼是直接從瀏覽器打 https://api.anthropic.com/v1/messages，
+  沒有帶任何金鑰、也沒有後端代理，在真實瀏覽器裡本來就打不通，每次點都只會顯示
+  錯誤或轉圈圈，她已經被這個坑浪費很多時間。這是先前設計上的失誤，不是她操作錯誤。
+- 她已經明確選擇「移除按鈕，改成純手動工具」，不要再自作主張加回這類「一鍵 AI 查詢」
+  按鈕，除非她自己主動要求要恢復或改成別的做法（例如貼自己的 API 金鑰）。
+- 之後的做法維持上面第 10-18 行講的：資料查詢／地名核對／讀截圖這些都在對話裡
+  由你直接幫她做完，整理好結果讓她貼進欄位，不要再嘗試讓工具本身呼叫 AI。
 -->
 
 <meta charset="UTF-8">
@@ -167,14 +177,6 @@
   .legEditBox .legLab{font-size:11.5px;color:var(--route);margin-bottom:6px;font-weight:500;}
   .legEditRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
   .legEditRow input{max-width:140px;}
-  .ocrBox{border:1px dashed var(--gold);background:#FBF7EC;border-radius:8px;padding:12px 14px;margin-top:14px;}
-  .shotsThumbs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
-  .shotThumb{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid var(--paper-line);}
-  .shotThumb img{width:100%;height:100%;object-fit:cover;}
-  .shotThumb .rm{
-    position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.55);color:#fff;
-    width:16px;height:16px;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;
-  }
   .thumbBox{
     width:64px;height:64px;border-radius:6px;border:1px dashed var(--paper-line);
     background:var(--paper);display:flex;align-items:center;justify-content:center;
@@ -182,6 +184,10 @@
   }
   .thumbBox img{width:100%;height:100%;object-fit:cover;}
   .thumbBox .plus{font-size:20px;color:var(--muted);}
+  .thumbBox .rm{
+    position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.55);color:#fff;
+    width:16px;height:16px;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
   .thumbRow{display:flex;gap:12px;align-items:flex-start;}
   .thumbRow .fields{flex:1;}
   .removeX{
@@ -361,6 +367,7 @@
 <body>
 <div class="app" id="app"></div>
 
+<script>window.__EMBEDDED_SNAPSHOT__={"tripIndex": [{"id": "e8u7i1a", "title": "北海道紅葉之旅", "updatedAt": 0}, {"id": "t1yxf2d", "title": "長野冬遊", "updatedAt": 0}], "trips": {"e8u7i1a": "{\"meta\": {\"title\": \"北海道紅葉之旅\", \"subtitle\": \"層雲峽・十勝・阿寒・摩周・屈斜路・二世古\", \"startDate\": \"2026-10-08\", \"numDays\": 5, \"mapLink\": \"https://www.google.com/maps/dir/%E5%8C%97%E8%A6%8B+%E3%80%92090-0040+Hokkaido,+Kitami\"}, \"days\": [{\"id\": \"m1qp46g\", \"stops\": [{\"id\": \"wc95d7t\", \"category\": \"景點\", \"name\": \"北見\", \"note\": \"行程起點（取車／住宿地，請依實際狀況調整）\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"zyb8hrs\", \"category\": \"景點\", \"name\": \"石北峠展望台\", \"note\": \"免費展望台\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"mmdhwgf\", \"category\": \"景點\", \"name\": \"三國峠展望台\", \"note\": \"免費，北海道海拔最高公路展望點，以雲海聞名\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"o0p8x6s\", \"category\": \"景點\", \"name\": \"銀河の滝・流星の滝\", \"note\": \"雙瀑布，免費，停車場旁即可眺望\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"8ubvpvc\", \"category\": \"景點\", \"name\": \"大雪山層雲峽・黒岳纜車（山麓站）\", \"note\": \"成人來回¥3,000／單程¥1,800，06:00–18:00運行（上行末班17:20）。已依來回票試算，若改買單程請自行修改金額\", \"price\": \"3000\", \"priceStatus\": \"confirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.rinyu.co.jp/kurodake/\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"s1ixqu8\", \"category\": \"景點\", \"name\": \"層雲峽溫泉 紅葉谷\", \"note\": \"免費健行步道，賞楓熱點\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"9qixn2h\", \"category\": \"住宿\", \"name\": \"層雲峽 リゾートペンション 山の上\", \"note\": \"您連結中的「度假旅館 山之上」，注意勿與鄰近另一間「山のホテル」搞混\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://travel.rakuten.co.jp/HOTEL/17811/17811.html\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"crubzja\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"h1khb4i\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"nmvav0x\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"atkw1o5\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"ceqtngj\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"pg8awvn\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}, {\"id\": \"jk2qcuh\", \"stops\": [{\"id\": \"i0s5k55\", \"category\": \"景點\", \"name\": \"三國峠展望台\", \"note\": \"從層雲峽南下再次經過（往然別／十勝方向），原連結重複列了一次已合併\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"gk0ha7c\", \"category\": \"景點\", \"name\": \"タウシュベツ川橋梁展望地點（幻之橋）\", \"note\": \"糠平湖，需留意水位／季節能見度\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"28h1tws\", \"category\": \"景點\", \"name\": \"糠平湖展望台\", \"note\": \"免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"6bs0qp2\", \"category\": \"景點\", \"name\": \"然別湖 湖底鐵軌遺構\", \"note\": \"其實在然別湖（非糠平湖），是冬季拖船上岸用鐵軌，5月下旬～10月下旬觀光船營運期間可見，免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.visit-hokkaido.jp/en/feature/photogenic-shikaribetsuko\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"2av1648\", \"category\": \"景點\", \"name\": \"ナイタイ高原牧場（ナイタイテラス）\", \"note\": \"免費入場，柵門開放約07:00–18:00（4月下旬～10月下旬），餐廳09:00–17:00\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://kamishihoro.info/sg_detail.php?id=13\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"ermme03\", \"category\": \"景點\", \"name\": \"道の駅 かみしほろ\", \"note\": \"\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"ai8esp4\", \"category\": \"景點\", \"name\": \"十勝牧場 白樺並木道\", \"note\": \"免費，知名白樺林蔭道\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"pamvusu\", \"category\": \"住宿\", \"name\": \"ビジネスホテル グランディⅡ\", \"note\": \"您連結中的「Grandy II」，位於帯廣市西23条南\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.jalan.net/yad317541/\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"n7k0ef3\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"7u80mzk\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"w315ivc\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"bn8ih17\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"lgv3706\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"hhzsdyd\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"ikns2ev\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}, {\"id\": \"avveqzh\", \"stops\": [{\"id\": \"u1bj94g\", \"category\": \"住宿\", \"name\": \"さがみ屋旅館\", \"note\": \"本別，出發點（住宿）\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"i4stjo9\", \"category\": \"景點\", \"name\": \"オンネトー展望台（待確認）\", \"note\": \"⚠️原連結地名「遠內多湖展望台」查無完全對應地名，推測是足寄町唯一著名湖景點「オンネトー」附近展望點，信心不到100%，建議截圖這一站核對\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.town.ashoro.hokkaido.jp/kanko/spot/onneto_area/spot-13.html\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"j2jhi6b\", \"category\": \"景點\", \"name\": \"阿寒湖アイヌコタン\", \"note\": \"村落本身免費自由參觀，劇場「イコロ」表演／工藝體驗等單項活動另計費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.akanainu.jp/\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"k152qyr\", \"category\": \"景點\", \"name\": \"阿寒湖畔展望台\", \"note\": \"免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.visit-hokkaido.jp/spot/detail_10246.html\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"livhutd\", \"category\": \"景點\", \"name\": \"雙岳台（待確認）\", \"note\": \"⚠️原連結只有座標(43.4314877,144.1404718)沒有店名，推測是阿寒往摩周route241中間知名的「雙岳台」，建議截圖核對\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://northern-road.ceri.go.jp/scenic/photo/058.html\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"ezkd6xp\", \"category\": \"景點\", \"name\": \"細岡展望台\", \"note\": \"釧路濕原，免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"uqty7w0\", \"category\": \"景點\", \"name\": \"コッタロ濕原展望台\", \"note\": \"免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"tj2k1xl\", \"category\": \"住宿\", \"name\": \"ホテル摩周\", \"note\": \"住宿\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"jcdxip1\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"jqutmif\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"mf0g00q\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"b9gs4h1\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"duztsoi\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"manmieh\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"g9lwozn\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}, {\"id\": \"bdfsjbf\", \"stops\": [{\"id\": \"jmyb3ed\", \"category\": \"住宿\", \"name\": \"ホテル摩周\", \"note\": \"出發\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"fd2fkpo\", \"category\": \"景點\", \"name\": \"摩周湖第一展望台（摩周湖カムイテラス）\", \"note\": \"與硫黄山共通停車券小客車¥500（同日兩處各用一次），冬季11–4月免費但無人管理\", \"price\": \"500\", \"priceStatus\": \"confirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.kawayu-eco-museum.com/mashuviewpoint1/\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"8bxnlf0\", \"category\": \"景點\", \"name\": \"硫黄山レストハウス\", \"note\": \"停車費已計入摩周湖第一展望台的共通停車券，這站不用重複付\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"0kkga73\", \"category\": \"景點\", \"name\": \"Recamp砂湯（受付）\", \"note\": \"露營地報到處，若不露營這站可省略不排入\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"rkvvqi1\", \"category\": \"景點\", \"name\": \"砂湯\", \"note\": \"屈斜路湖畔免費挖沙溫泉景點\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"bh6xizr\", \"category\": \"景點\", \"name\": \"藻琴山展望駐車公園\", \"note\": \"屈斜路湖全景，免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.kawayu-eco-museum.com/mtmokotoviewpointpark/\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"l3hnzyz\", \"category\": \"景點\", \"name\": \"北見\", \"note\": \"當日行程終點（與第五天札幌起點間的銜接方式—飛機／火車或多一晚—請自行確認）\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"u7xkzvx\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"zka65vb\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"ck3xrr8\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"lafkzll\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"4g4y4yi\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"p21l3wf\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}, {\"id\": \"svffj5h\", \"stops\": [{\"id\": \"14nv7rf\", \"category\": \"景點\", \"name\": \"札幌車站\", \"note\": \"出發\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"vkx304z\", \"category\": \"景點\", \"name\": \"さっぽろ湖第一展望台（定山溪水壩）\", \"note\": \"免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://www.hkd.mlit.go.jp/sp/toyohira_damu/kluhh4000000b7ql.html\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"osnvmj8\", \"category\": \"景點\", \"name\": \"相川ビューポイントパーキング\", \"note\": \"喜茂別町，眺望羊蹄山，免費\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"https://cafe-deck.scenicbyway.jp/deck32\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"78lf9bc\", \"category\": \"景點\", \"name\": \"二世古町\", \"note\": \"市鎮中心，無特定收費景點，可安排用餐或逛道の駅\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"cy710z4\", \"category\": \"景點\", \"name\": \"アンヌプリ登山口\", \"note\": \"二世古，登山口\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"5i82x9j\", \"category\": \"景點\", \"name\": \"札幌車站\", \"note\": \"回程終點\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"t9ova83\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"2c9hfqk\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"2yulfpr\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"8r3605w\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"cj0va70\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}], \"budget\": {\"partySize\": 1, \"accommodation\": {\"amount\": \"\", \"splitMode\": \"split\"}, \"meals\": {\"amount\": \"\", \"splitMode\": \"split\"}, \"carRental\": {\"amount\": \"\", \"splitMode\": \"split\"}, \"fuelOption\": \"included\", \"fuelAmount\": \"\", \"fuelSplitMode\": \"split\", \"confirmed\": [], \"unconfirmed\": [{\"id\": \"q6sgh4c\", \"name\": \"過路費\"}, {\"id\": \"cl0wmv4\", \"name\": \"停車費\"}, {\"id\": \"s8kjrkw\", \"name\": \"土產費\"}]}, \"notes\": \"行程原始 Google 地圖路線連結（供之後核對精確開車時間用）：\\n第一天：https://www.google.com/maps/dir/北見.../層雲峽（詳見上傳原檔）\\n第二天～第五天連結請參考與 Claude 的對話紀錄。\\n北見(第4天終點)→札幌(第5天起點) 之間的交通方式尚未確認，請自行安排。\", \"mode\": \"edit\", \"activeDay\": 0}", "t1yxf2d": "{\"meta\": {\"title\": \"長野冬遊\", \"subtitle\": \"長野四天三夜雪地攝影與健行\", \"startDate\": \"2026-12-24\", \"numDays\": 4, \"mapLink\": \"\"}, \"days\": [{\"id\": \"wyqed3y\", \"stops\": [{\"id\": \"cltlnlk\", \"category\": \"景點\", \"name\": \"JR 長野站租車門市\", \"note\": \"持駕照正本＋日文譯本（或國際駕照）＋護照辦理取車（連租 3 天至 12/26 下午還車，確認配備 4WD＋雪胎）。 ｜ （全程向東順行不回頭；停飯店平面車位以便隔天清晨出車）\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"08:00\", \"departTime\": \"08:30\", \"meetingMapLink\": \"\"}, {\"id\": \"dl1pc0p\", \"category\": \"景點\", \"name\": \"道之驛 Oasis 小布施\", \"note\": \"09:05 – 10:05｜小布施＋道之驛休憩 ｜ 先停 道之驛 Oasis 小布施（24H 免費停車與公廁，09:00 賣店開門可以買栗子飯糰與點心），漫步快拍 栗之小徑 雪景。 ｜ 📞 026-251-4111　Google 地圖搜尋：道の駅オアシスおぶせ\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"0cwyv3b\", \"category\": \"景點\", \"name\": \"高井橋（松川溪谷）\", \"note\": \"10:45 – 11:40｜高井橋雪谷紅橋拍攝＋スパ・ワインセンター休息 ｜ 拍完朱紅高井橋與雪谷，至旁邊的 信州高山村觀光協會（スパ・ワインセンター） 使用洗手間（高井橋本身無公廁）。 ｜ 📞 026-242-1122（觀光協會）　Google 地圖搜尋：高井橋 高山村\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"h3uqyxb\", \"category\": \"用餐\", \"name\": \"信州中野 いきいき館\", \"note\": \"12:25– 13:20｜停靠「信州中野 いきいき館」逛農產直賣所＆午餐，司機休息 ｜ 採買現烤信州烤餡餅（おやき）、熟食便當與信州蘋果，使用暖氣洗手間。 ｜ 📞 0269-26-1186　Google 地圖搜尋：信州中野いきいき館\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"75rz9kg\", \"category\": \"景點\", \"name\": \"世界平和觀音（花手水）\", \"note\": \"13:20 – 13:55｜ 開車前往山之內町，入口處順停 「世界平和觀音」快拍冬季花手水（5分鐘）➔ 開往 地獄谷野猿公苑（上林溫泉停車場）。 ｜ Google 地圖搜尋：世界平和聖観世音菩薩 山ノ内町\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"mxdtbco\", \"category\": \"景點\", \"name\": \"地獄谷野猿公苑（上林溫泉停車場）\", \"note\": \"14:00 – 16:00｜地獄谷野猿公苑・雪猴泡湯（冬季 16:00 閉園，入園費 800 日圓） ｜ 車停山腳「志賀高原浪漫美術館」旁免費停車場，沿平緩雪道步行約 25～30 分鐘進園（現場視路面滑度決定是否租簡易冰爪），用長焦鏡頭捕捉雪猴泡湯特寫。 ｜ 📞 0269-33-4379　Google 地圖搜尋：志賀高原ロマン美術館（旁免費停車場）\", \"price\": \"800\", \"priceStatus\": \"confirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"57ogxnp\", \"category\": \"景點\", \"name\": \"澀溫泉（付費停車場／金具屋）\", \"note\": \"16:15 – 17:20｜澀溫泉懷舊石板街＆金具屋藍調夜景 ｜ 時間完美銜接 16:35 日落前後燈籠亮起、溫泉白煙嫋嫋的黃金藍調時刻，拍完撤退不吹冷風。 ｜ 📞 0269-33-3131　Google 地圖搜尋：渋温泉 有料駐車場\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"ajnlyoj\", \"category\": \"住宿\", \"name\": \"長野站飯店\", \"note\": \"17:20 – 18:50｜ 開車返回長野站飯店入住（車停平面車位），晚間自由步行欣賞平安夜 善光寺表參道點燈（早點就寢備戰隔天清晨）。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"qw8v6ll\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"bob8jem\", \"transport\": \"車\", \"duration\": \"雪地約 40 分鐘\", \"fare\": \"\"}, {\"id\": \"t1min6h\", \"transport\": \"車\", \"duration\": \"雪地約 45 分鐘\", \"fare\": \"\"}, {\"id\": \"3kzjkt7\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"jkkwk4y\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"o2q3790\", \"transport\": \"車\", \"duration\": \"約 5 分鐘\", \"fare\": \"\"}, {\"id\": \"uvogj03\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}, {\"id\": \"j1x1rmn\", \"stops\": [{\"id\": \"5h6mlce\", \"category\": \"住宿\", \"name\": \"長野站飯店（出發）\", \"note\": \"04:00｜ 起床洗漱。 ｜ 04:35｜JR 長野站摸黑準時開車出發 ｜ ⚠️ 安全路線提醒： 導航請選寬敞、除雪確實的「奧林匹克道路（縣道 31 號＋33 號）」往白馬（避開狹窄急彎的國道 406 號山路，車程抓 1 小時 40 分）。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"04:35\", \"meetingMapLink\": \"\"}, {\"id\": \"adyo7mg\", \"category\": \"景點\", \"name\": \"白馬大橋（日照金山）\", \"note\": \"06:15 – 07:15｜白馬大橋（Hakuba Bridge）卡位拍日照金山 ｜ 06:20 前上橋架好腳架，捕捉 06:59 日出前後（約 06:50–07:10） 第一道曙光將白馬三山染成粉紅金黃色的絕景。 ｜ 橋上的正確站位： 站在白馬大橋靠西側（下游側反方向、即上游側）的人行道欄杆，眼睛與鏡頭面朝西方（松川上游方向）。此時畫面中會有清澈的松川溪流與雪白河床作為前景，正前方就是完全沒有電線遮擋的白馬三山（白馬岳、杓子岳、白馬鑓ヶ岳）。大出公園位於白馬大橋的東北方（下游方向，也就是你身後偏右側），太陽升起時陽光會從你背後（大出公園那側）斜射過來，把你正前方的白馬三山山頂染成粉紅金黃色。 ｜ Google 地圖搜尋：白馬大橋\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"nrj72w9\", \"category\": \"用餐\", \"name\": \"白馬村便利商店\", \"note\": \"07:15 – 08:30｜ 白馬村便利商店吃熱早餐、吹暖氣回溫。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"wplklvt\", \"category\": \"景點\", \"name\": \"白馬岩岳 HAKUBA MOUNTAIN HARBOR\", \"note\": \"08:30 – 10:35｜白馬岩岳「HAKUBA MOUNTAIN HARBOR」 ｜ 搭 08:30 首班纜車直達山頂露台，於 THE CITY BAKERY 喝熱巧克力、拍北阿爾卑斯雪峰一字排開大景。 ｜ 📞 0261-72-2474　Google 地圖搜尋：白馬岩岳マウンテンリゾート\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"vgyun9q\", \"category\": \"景點\", \"name\": \"大出公園\", \"note\": \"10:35 – 11:30｜ 下山前往 大出公園 漫步拍照（車程約 8 分鐘，拍大出吊橋、茅草屋與白馬三山）。 ｜ 📞 0261-72-7100　Google 地圖搜尋：大出公園 駐車場\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"ucsf3zf\", \"category\": \"景點\", \"name\": \"信濃森上俯瞰點入口\", \"note\": \"11:30 – 12:05｜拍雪山與 JR 大糸線火車 ｜ 11:40 前架好 200mm 以上長焦鏡頭，捕捉 11:53 發（往南小谷方向，平日班次已核實） 駛過雪山腳下的藍白列車。 ｜ Google 地圖搜尋：姫川第二ダム（過紅橋往青鬼方向上坡）\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"l1bqrqp\", \"category\": \"用餐\", \"name\": \"道之驛 白馬 ／ 道之驛 小川\", \"note\": \"12:10 – 13:20｜【午餐＋完整休息 50 分鐘】停靠「道之驛 白馬」或「道之驛 小川」 ｜ 12:05 拍完火車後開往休息站（車程約 10–20 分鐘），預留 50 分鐘吃熱午餐、逛農產賣店與上洗手間，並讓司機放倒座椅充分午睡補眠（雪地車內開暖氣小睡時，務必確認排氣管未被積雪堵住並留車窗小縫通風）。 ｜ 📞 0261-75-3880 ／ 026-269-3262　Google 地圖搜尋：道の駅 白馬 ／ 道の駅 おがわ\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"37phn5o\", \"category\": \"景點\", \"name\": \"小川村阿爾卑斯展望廣場\", \"note\": \"14:05 – 14:35｜小川村阿爾卑斯展望廣場（車停門口即拍） ｜ 拍攝從乘鞍岳、槍岳到白馬三山的整排雪峰稜線與雪白里山層次。 ｜ 📞 026-269-2323　Google 地圖搜尋：アルプス展望広場 小川村\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"lvmoizn\", \"category\": \"景點\", \"name\": \"高山寺（小川村）\", \"note\": \"14:40 – 15:05｜拍攝北信濃唯一三重塔與白雪古剎，透過鐘樓門框景遠眺雪山。 ｜ 📞 026-269-2568　Google 地圖搜尋：高山寺 小川村\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"2aak2h6\", \"category\": \"景點\", \"name\": \"道之驛 信州新町\", \"note\": \"15:30 – 16:00｜拍「長野縣登錄第1號」紀念牌、上洗手間、買現烤菜包（おやき）與熱飲。 ｜ 📞 026-262-2228　Google 地圖搜尋：道の駅 信州新町\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"csk6u87\", \"category\": \"景點\", \"name\": \"久米路峽・久米路橋\", \"note\": \"16:00 – 16:20｜快拍浮世繪名勝「久米路峽・久米路橋」（距道之驛 信州新町沿國道 19 號往長野方向約3分鐘車程，路旁有觀景停車位）　　 　※拍攝亮點：朱紅色拱橋橫跨犀川碧綠深潭與白雪峭壁，與剛才在高山寺拍的朱紅三重塔形成「紅塔 × 紅橋」呼應，下車拍 10 分鐘即可繼續回長野站。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"jcbdoj7\", \"category\": \"住宿\", \"name\": \"長野站飯店\", \"note\": \"16:20 – 17:20｜返回長野站飯店休息（雪地抓 1 小時）。 ｜ 17:30 – 19:30｜【自由時間・聖誕夜最終場】善光寺表參道點燈＆長野聖誕市集（步行即可） ｜ 12/25 是「長野站東口公園聖誕市集」與「站前 4 座聖誕樹點燈」的最後一晚，體力充足的話可自由步行逛市集買熱紅酒、沿香檳金色 善光寺表參道點燈（17:00–22:00） 散步拍照，或回飯店早點休息整理行李。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"ni56v32\", \"transport\": \"車\", \"duration\": \"約 1 小時 40 分\", \"fare\": \"\"}, {\"id\": \"ictl946\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"l2f8vui\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"pyncc0t\", \"transport\": \"車\", \"duration\": \"約 8 分鐘\", \"fare\": \"\"}, {\"id\": \"k2g0fwk\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"t2wftk3\", \"transport\": \"車\", \"duration\": \"約 10–20 分鐘\", \"fare\": \"\"}, {\"id\": \"fw09rvv\", \"transport\": \"車\", \"duration\": \"約 40 分鐘\", \"fare\": \"\"}, {\"id\": \"wx9bfox\", \"transport\": \"車\", \"duration\": \"約 5 分鐘\", \"fare\": \"\"}, {\"id\": \"i50uxq9\", \"transport\": \"車\", \"duration\": \"約 25 分鐘\", \"fare\": \"\"}, {\"id\": \"rerkq30\", \"transport\": \"車\", \"duration\": \"約 3 分鐘\", \"fare\": \"\"}, {\"id\": \"l5z8x10\", \"transport\": \"車\", \"duration\": \"雪地約 1 小時\", \"fare\": \"\"}], \"timeShots\": []}, {\"id\": \"5a1keuk\", \"stops\": [{\"id\": \"fyjcneb\", \"category\": \"住宿\", \"name\": \"長野站飯店（接佳芸出發）\", \"note\": \"長野站接佳芸，準時出發\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"06:00\", \"meetingMapLink\": \"\"}, {\"id\": \"kvx189e\", \"category\": \"景點\", \"name\": \"戶隱神社・奧社\", \"note\": \"06:00 – 12:00｜長野站接佳芸，準時出發 ➔ 戶隱奧社深度拍攝 ｜ 07:00 抵達奧社入口，慢慢走進雪中杉並木拍晨光與隨神門。 ｜ 📞 026-254-2001　Google 地圖搜尋：戸隠神社 奥社\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"yhtf1ap\", \"category\": \"用餐\", \"name\": \"戶隱中社\", \"note\": \"12:00 – 13:00｜戶隱中社午餐（品嚐招牌戶隱蕎麥麵） ➔ 13:00 準時開車下山南下。 ｜ 📞 026-254-2001　Google 地圖搜尋：戸隠神社 中社\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"dprhtyz\", \"category\": \"景點\", \"name\": \"道之驛 信州新町\", \"note\": \"13:00 – 14:35｜開車南下往姨捨梯田（含停留「道之驛 信州新町」休息 20 分鐘） ｜ 在國道 19 號旁的「道之驛 信州新町」上洗手間、買現烤信州烤餡餅（おやき）。 ｜ 📞 026-262-2788　Google 地圖搜尋：道の駅 信州新町\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"c9v1zir\", \"category\": \"景點\", \"name\": \"新雲井橋停車場（姨捨下方）\", \"note\": \"14:35 – 15:45｜【姨捨①：白天開車版】停山下「新雲井橋免費停車場」拍梯田與火車 ｜ 行李與雪板鎖車上，步行 10 分鐘進「四十八枚田」觀景區，捕捉午後斜陽照在雪白梯田上的立體光影，以及 15:19（往長野普通車）、15:39（往松本普通車，折返式慢速進站） 兩班列車。 ｜ Google 地圖搜尋：新雲井橋（國道 403 號旁免費停車場）\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"mh3qbao\", \"category\": \"景點\", \"name\": \"JR 長野站（還車、進站）\", \"note\": \"15:45 – 16:30｜ 開車返回 JR 長野站還車，領齊所有行李與雪板進站。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"17:10\", \"meetingMapLink\": \"\"}, {\"id\": \"md6b9rs\", \"category\": \"景點\", \"name\": \"姨捨站（夜景火車・月台快拍）\", \"note\": \"17:10 左右長野發（篠ノ井 17:25 發）➔ 17:39 抵姨捨站 ➔ 約 18:25 抵松本站｜【姨捨②：夜景火車純車窗＋月台快拍】 ｜ 搭 JR 篠ノ井線普通車（往大月方向，直達松本站無需轉車），坐左側（東側）靠窗欣賞「日本夜景遺產」萬家燈火與折返式倒車進站；17:39 停靠姨捨站時趁 3 分鐘（17:39 抵／17:42 發） 下月台快拍夜景與站牌合照，原車直達松本入住飯店。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"e0uobky\", \"category\": \"住宿\", \"name\": \"松本飯店\", \"note\": \"原車直達松本入住飯店\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"prdnhku\", \"category\": \"景點\", \"name\": \"松本城\", \"note\": \"18:45 – 19:30｜松本城黃昏＆「天守光雕投影（18:00 點燈）」拍攝（免費觀賞夜間光雕打燈與護城河倒影）\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"u2sw394\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"nhrdcm5\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"st8vx88\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"o52o8ah\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"w17wtqq\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"fnoymmb\", \"transport\": \"電車\", \"duration\": \"17:10 左右長野發（篠ノ井 17:25 發）→ 17:39 抵姨捨站\", \"fare\": \"\"}, {\"id\": \"dackfk7\", \"transport\": \"電車\", \"duration\": \"17:42 姨捨發 → 約 18:25 抵松本站\", \"fare\": \"\"}, {\"id\": \"kpe6nkt\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}, {\"id\": \"i53nhzk\", \"stops\": [{\"id\": \"2jztl6p\", \"category\": \"景點\", \"name\": \"JR 松本站租車門市\", \"note\": \"06:00｜JR 松本站租車出發（確認 4WD＋雪胎，雪地慢行抓 40 分鐘）。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"06:00\", \"meetingMapLink\": \"\"}, {\"id\": \"gwayuoh\", \"category\": \"景點\", \"name\": \"安曇野・御寶田遊水池\", \"note\": \"06:50 – 07:50｜安曇野「御寶田遊水池」拍攝天鵝與北阿爾卑斯晨光 ｜ 把握日出前後（約 06:59）天鵝群集體起飛與雪山日照金山的黃金 60分鐘（結束後沿途超商買早餐）。 ｜ 📞 0263-82-9363　Google 地圖搜尋：御宝田遊水池\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"l2386m3\", \"category\": \"景點\", \"name\": \"道之驛 風穴之里\", \"note\": \"08:00 – 10:00｜開車前往乘鞍高原（走國道 158 號， 順路停進山前最後大型休息站 「道之驛 風穴之里」 上洗手間、逛賣店）。 ｜ 📞 0263-94-2200　Google 地圖搜尋：道の駅 風穴の里\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"o5r7569\", \"category\": \"景點\", \"name\": \"Mt.乘鞍雪山度假村\", \"note\": \"10:00 – 16:00｜乘鞍高原分頭體驗： ｜ 可選１：在「Mt.乘鞍雪山度假村」盡情滑雪。 ｜ 📞 0263-93-2645　Google 地圖搜尋：Mt.乗鞍スノーリゾート\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"3udl4i2\", \"category\": \"景點\", \"name\": \"乘鞍觀光中心（雪鞋團集合）\", \"note\": \"可選２：先至「湯煙館」泡乳白色露天硫磺溫泉暖身、吃午餐，13:00 – 16:00 參加善五郎瀑布下午場半日雪鞋導覽團（由嚮導帶領安心拍藍白冰瀑與乘鞍岳）。 ｜ 📞 0263-93-2147　Google 地圖搜尋：乗鞍観光センター\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"nzl6jyw\", \"category\": \"景點\", \"name\": \"JR 松本站（還車）\", \"note\": \"16:00 – 17:40｜滑雪組和健行的會合，返回松本站還車（途中可再停一次 道之驛 風穴之里 上廁所，賣店 17:00 打烊）。\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"ex3lwmx\", \"category\": \"景點\", \"name\": \"松本城\", \"note\": \"前一天沒看的話再去一次：松本城黃昏＆「天守光雕投影（18:00 點燈）」\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"\", \"meetingMapLink\": \"\"}, {\"id\": \"236vdm4\", \"category\": \"景點\", \"name\": \"JR 松本站 → 大阪\", \"note\": \"20:32 新幹線回大阪\", \"price\": \"\", \"priceStatus\": \"unconfirmed\", \"priceSplitMode\": \"split\", \"source\": \"\", \"image\": \"\", \"mapcode\": \"\", \"showMapcode\": false, \"arriveTime\": \"\", \"departTime\": \"20:32\", \"meetingMapLink\": \"\"}], \"legs\": [{\"id\": \"90987vf\", \"transport\": \"車\", \"duration\": \"雪地約 40 分鐘\", \"fare\": \"\"}, {\"id\": \"6ea3v4s\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"79iyl1l\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"y0byds4\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"8v4yfa5\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"q7xae9t\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}, {\"id\": \"bbkmvfq\", \"transport\": \"車\", \"duration\": \"\", \"fare\": \"\"}], \"timeShots\": []}], \"budget\": {\"partySize\": 4, \"accommodation\": {\"amount\": \"\", \"splitMode\": \"split\"}, \"meals\": {\"amount\": \"\", \"splitMode\": \"split\"}, \"carRental\": {\"amount\": \"\", \"splitMode\": \"split\"}, \"fuelOption\": \"included\", \"fuelAmount\": \"\", \"fuelSplitMode\": \"split\", \"confirmed\": [], \"unconfirmed\": [{\"id\": \"bo476vl\", \"name\": \"過路費\"}, {\"id\": \"zeiy3jt\", \"name\": \"停車費\"}, {\"id\": \"zir8p6a\", \"name\": \"土產費\"}]}, \"notes\": \"⛈ 暴風雨雪　替代方案\\n\\n第二天 Google 地圖路線：https://maps.app.goo.gl/qbx15HwjXz9i1LSd7\\n\\n📅 第一天｜12/24（四）：小布施 ➔ 山之內町 ➔ 長野站\\n(原行程高井橋、雪猴步道風雪大時可替換)\\n小布施・北齋館（北斎館｜導航電話：026-247-5206）\\n亮點：展示葛飾北齋晚年在小布施創作的肉筆畫與兩座華麗「祭屋台」天井畫，館內暖氣充足，設有多處可拍照的《富嶽三十六景》展示區與伴手禮店。\\n營業確認：僅 12/31 休館，12/24 正常開館（9:00～17:00）。\\n小布施堂本店・桝一市村酒造場區域（有屋簷的栗子老街與酒藏）\\n亮點：可直接在室內酒藏商店參觀釀酒歷史、試飲購買清酒，或在暖氣室內享用現做的栗子點心與蒙布朗。\\n志賀高原浪漫美術館（志賀高原ロマン美術館｜導航電話：0269-33-8855）\\n亮點：就在原本停靠的地獄谷野猿公苑山腳停車場旁，由建築大師黑川紀章設計的圓錐玻璃建築極具攝影美感，館內展出浮世繪、玻璃工藝與攝影作品，附設咖啡廳可賞雪休息（週四休館，12/24 週四若遇休館，則改停對面的「上林不動尊」與周邊咖啡館）。\\n\\n📅 第二天｜12/25（五）：白馬 ➔ 小川村 ➔ 長野站\\n(原行程白馬大橋、岩岳露台、小川村展望廣場若起霧或暴風雪看不見山景時可替換)\\nSnow Peak LAND STATION HAKUBA（隈研吾設計木造複合空間）（導航電話：0261-75-1158）\\n亮點：建築大師隈研吾設計的雪花木構天花板極具張力，室內結合了戶外裝備旗艦店、星巴克（Starbucks）與餐廳「雪峰」，非常適合在暴風雪時喝熱咖啡、避寒拍照。\\n菊池哲男 山岳攝影美術館（導航電話：0261-72-2280）\\n亮點：位於白馬五龍區域，展出山岳攝影家菊池哲男拍攝的北阿爾卑斯四季絕景大型作品；即使外面暴風雪看不到白馬三山，也能在室內欣賞最震撼的雪山大作。\\n善光寺（國寶本堂內陣・戒壇巡禮・經藏・史料館）（善光寺｜導航電話：026-234-3591）\\n亮點：提早返回長野市區後，購買套票進入國寶本堂內部參拜，體驗本堂地下伸手不見五指的「戒壇巡禮」，並參觀經藏（巨大八角形輪藏經架）與善光寺史料館，全程皆在室內（12/28 才開始年末限制，12/25 正常開放）。\\n長野縣立美術館・東山魁夷館（長野県立美術館｜導航電話：026-232-0052）\\n亮點：就在善光寺旁，館內收藏日本風景畫大師東山魁夷的名作，極簡清水模與大片落地窗設計即使在風雪中也非常美，館內設有景觀餐廳與休息沙發區（12/28 起休館，12/25 正常開館）。\\n\\n📅 第三天｜12/26（六）：戶隱 ➔ 姨捨 ➔ 松本\\n(原行程戶隱奧社雪道、姨捨梯田步行觀景若風雪過大時可替換)\\n戶隱民俗館・戶隱流忍法資料館・忍者機關屋（導航電話：026-254-2395）\\n亮點：位於戶隱中社附近（奧社入口對面），室內展示傳統戶隱竹細工、民俗文物，以及充滿機關暗門的「忍者機關屋（からくり屋敷）」，即使大雪無法走進奧社森林也能在室內體驗戶隱文化。\\n道之驛 信州新町 ＆ 信州新町化石博物館（化石博物館導航電話：026-262-2500）\\n亮點：南下途中除了在道之驛室內吃現烤菜包與熱食，旁邊的信州新町化石博物館全館室內恆溫，展出當地挖掘的世界最古級露脊鯨全身骨骼化石與恐龍標本（12/28 起休館，12/26 正常開館）。\\n國寶・松本城天守閣內部（導航電話：0263-32-2902）\\n亮點：抵達松本後，若下午天氣不好，可直接進入國寶松本城天守閣內部參觀（冬季開放至 17:00，最後入場 16:30；12/29～12/31 休城），攀登陡峭木梯並欣賞火繩槍與戰國史料展示。\\n\\n📅 第四天｜12/27（日）：安曇野 ➔ 乘鞍高原（滑雪照去） ➔ 松本\\n(滑雪組照常前往 Mt.乘鞍雪山度假村；不滑雪或早起天鵝受天氣影響時的室內備案)\\n安曇野・玻璃體驗工房「遊び心」（ガラス体験 遊び心｜導航電話：090-2467-8722）\\n亮點：安曇野多數美術館（如碌山美術館、知弘美術館）在 12/21 起休館，但這間室內玻璃工房年末年始無休（10:00～15:00），提供約 40 分鐘的玻璃盤噴砂雕刻體驗，完成後可現場帶走當紀念品。\\n松本市美術館（草間彌生常設展）（松本市美術館｜導航電話：0263-39-7400）\\n亮點：若上午在安曇野遇雨雪決定提前返回松本站周邊，這裡是最佳去處。館內常設松本出身藝術家草間彌生的大型迷幻鏡屋《靈魂棲息處》與南瓜裝置藝術（展區內部分作品允許拍照，12/27 正常開館，設有免費停車場）。\\n松本市時計博物館 ＆ 中町通藏造老街（時計博物館導航電話：0263-36-0969）\\n亮點：外牆掛著巨大擺鐘的室內博物館，收藏約 110 件仍在運作中的江戶和時計與西洋古董鐘，整點報時非常壯觀（12/29 起休館，12/27 正常開館）；逛完可順道在旁邊中町通的白壁土藏咖啡館或工藝選物店避雨喝咖啡。\", \"mode\": \"edit\", \"activeDay\": 0}"}, "lastTripId": "t1yxf2d"};</script>
 <script>
 /* ---------------- state ---------------- */
 const INDEX_KEY = 'shelley_trips_index_v1';
@@ -644,7 +651,7 @@ async function exportSnapshot(){
       const res = await safeGet(tripDataKey(t.id));
       if(res && res.value) snapshot.trips[t.id] = res.value;
     }
-    const html = document.documentElement.outerHTML;
+    const html = document.documentElement.outerHTML.replace(/<script>window\.__EMBEDDED_SNAPSHOT__=\{\s*"tripIndex"[\s\S]*?<\/script>/g,'');
     const marker = '<script>';
     const idx = html.indexOf(marker);
     const payload = JSON.stringify(snapshot).replace(/</g,'\\u003c');
@@ -708,71 +715,6 @@ function resizeImage(file){
     reader.readAsDataURL(file);
   });
 }
-function resizeImageForOCR(file){
-  return new Promise((resolve,reject)=>{
-    const reader = new FileReader();
-    reader.onload = e=>{
-      const img = new Image();
-      img.onload = ()=>{
-        const maxW = 1000;
-        const scale = Math.min(1, maxW/img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width*scale;
-        canvas.height = img.height*scale;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img,0,0,canvas.width,canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.onerror = reject;
-      img.src = e.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-function dataUrlToBase64(dataUrl){ return dataUrl.split(',')[1]; }
-async function callClaude(contentBlocks, tools){
-  const body = {
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1000,
-    messages: [{ role:'user', content: contentBlocks }]
-  };
-  if(tools) body.tools = tools;
-  let res;
-  try{
-    res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify(body)
-    });
-  }catch(networkErr){
-    throw new Error('網路連線失敗，無法呼叫 AI：'+networkErr.message);
-  }
-  if(!res.ok){
-    let detail = '';
-    try{ detail = await res.text(); }catch(e){}
-    throw new Error('API 呼叫失敗 ('+res.status+')'+(detail?('：'+detail.slice(0,200)):''));
-  }
-  const data = await res.json();
-  const text = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
-  return text;
-}
-/* 先嘗試帶即時網路搜尋查詢；若失敗（例如搜尋功能暫時不穩定），自動退回用 AI 既有知識估算，並標記為「估算」而非「即時查詢」 */
-async function callClaudeWithFallback(contentBlocks){
-  try{
-    const text = await callClaude(contentBlocks, [{type:'web_search_20250305', name:'web_search'}]);
-    return { text, usedSearch:true };
-  }catch(e){
-    console.error('web_search 查詢失敗，改用純知識估算：', e);
-    const text = await callClaude(contentBlocks);
-    return { text, usedSearch:false };
-  }
-}
-function extractJson(text){
-  let t = text.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
-  return JSON.parse(t);
-}
-
 function partySize(){ return Math.max(1, Number(state.budget.partySize)||1); }
 function confirmedSplitTotal(){
   return state.budget.confirmed.reduce((s,r)=> s + ((r.splitMode!=='own') ? (Number(r.price)||0) : 0), 0);
@@ -910,11 +852,6 @@ function renderEdit(){
         <span>交通圖標說明：</span>
         ${TRANSPORT_OPTS.map(t=>`<span>${t.ic} ${t.v}</span>`).join('')}
       </div>
-      <div style="margin-bottom:10px;">
-        <button class="btnGhost" onclick="normalizeAllNames()">🤖 用 AI 統一全部地名語言（日本用日文、國外用英文）</button>
-        <div class="hint">如果按了出現錯誤：把地點清單直接貼在對話框裡告訴 Claude，請它幫忙查完正確名稱後，您再手動貼進下面的地點名稱欄位。</div>
-        <div id="normalizeMsg" class="hint" style="margin-top:4px;"></div>
-      </div>
       <div id="dayMsg" class="hint" style="min-height:16px;"></div>
       <div id="daysWrap"></div>
       <button class="btnGhost" onclick="addDay()">＋ 新增一天</button>
@@ -978,22 +915,6 @@ function renderDays(){
       ${inner}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
         <button class="btnGhost" onclick="addStop(${di})">＋ 新增停留點</button>
-        <button class="btnDark" onclick="queryAllForDay(${di})">🤖 一鍵查詢這天所有門票／交通費（自動幫我填）</button>
-      </div>
-      <div id="allQueryMsg-${di}" class="hint" style="margin-bottom:2px;"></div>
-      <div class="hint" style="margin-bottom:8px;">如果查詢一直出現錯誤：把這天的地點清單和交通方式直接貼給 Claude，請它在對話框裡查完數字後，您再手動貼進來就好，比較可靠。</div>
-
-      <div class="ocrBox">
-        <div class="lab" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">🤖 車程時間截圖（把 Google 地圖顯示路程時間的畫面截圖上傳，可多張依序上傳，AI 會幫您讀出時間並套用到上面的交通框，請上傳後核對是否正確）</div>
-        <div class="shotsThumbs" id="shotsThumbs-${di}">
-          ${day.timeShots.map((src,idx)=>`<div class="shotThumb"><img src="${src}"><span class="rm" onclick="removeTimeShot(${di},${idx})">✕</span></div>`).join('')}
-        </div>
-        <input type="file" accept="image/*" multiple id="shots-${di}" style="display:none" onchange="handleTimeShots(${di},this)">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btnGhost" onclick="document.getElementById('shots-${di}').click()">＋ 上傳截圖</button>
-          <button class="btnDark" onclick="runOcrForDay(${di})">🤖 AI 辨識並套用車程時間</button>
-        </div>
-        <div id="ocrMsg-${di}" class="hint"></div>
       </div>
     </div>`;
   }).join('');
@@ -1001,7 +922,6 @@ function renderDays(){
 }
 
 function renderLegEditBox(di, li, leg, fromName, toName){
-  const isTransit = (leg.transport==='電車' || leg.transport==='巴士');
   return `
   <div class="legEditBox" data-role="leg" data-di="${di}" data-li="${li}">
     <div class="legLab">🚗 前往下一站</div>
@@ -1011,9 +931,7 @@ function renderLegEditBox(di, li, leg, fromName, toName){
       </div>
       <input type="text" data-legf="duration" data-di="${di}" data-li="${li}" value="${esc(leg.duration)}" placeholder="時間，例如：25分">
       <input type="number" data-legf="fare" data-di="${di}" data-li="${li}" value="${esc(leg.fare)}" placeholder="票價 ¥" style="max-width:100px;">
-      ${isTransit ? `<button class="btnGhost" style="padding:5px 10px;font-size:12px;" onclick="queryTransitLeg(${di},${li})">🤖 查詢車資／時間</button>` : ''}
     </div>
-    <div id="legMsg-${di}-${li}" class="hint"></div>
   </div>`;
 }
 
@@ -1046,7 +964,7 @@ function renderStopCard(di,si,s){
     <div class="thumbRow">
       ${showThumb ? `
       <div class="thumbBox" onclick="document.getElementById('file-${di}-${si}').click()">
-        ${s.image ? `<img src="${s.image}">` : `<span class="plus">＋</span>`}
+        ${s.image ? `<img src="${s.image}"><span class="rm" onclick="event.stopPropagation();removeStopImage(${di},${si})" title="不要這張圖片">✕</span>` : `<span class="plus">＋</span>`}
       </div>
       <input type="file" accept="image/*" id="file-${di}-${si}" style="display:none" onchange="handleImage(${di},${si},this)">
       ` : ''}
@@ -1095,11 +1013,6 @@ function renderStopCard(di,si,s){
         <button type="button" class="chip ${s.priceSplitMode==='own'?'on':''}" data-val="own">🙋 自費（一人負擔，不均攤）</button>
       </div>
     </div>
-    ${s.category!=='用餐' ? `
-    <div style="margin-top:6px;">
-      <button class="btnGhost" style="padding:5px 10px;font-size:12px;" onclick="queryStopPrice(${di},${si})">🤖 查詢門票金額</button>
-      <span id="priceMsg-${di}-${si}" class="hint"></span>
-    </div>` : ''}
     <label class="field" style="margin-top:10px;margin-bottom:0;">
       <span class="lab">預計出發時間（幾點一定要離開前往下一站，不保證幾點到）</span>
       <input type="text" data-f="departTime" data-di="${di}" data-si="${si}" value="${esc(s.departTime)}" placeholder="例如：11:00 前出發">
@@ -1278,54 +1191,13 @@ function confirmFillFromMap(){
   if(pendingMapNames) applyParsedNames(pendingMapNames);
   pendingMapNames = null;
 }
-async function normalizeAllNames(){
-  const setMsg = (html)=>{ const el = document.getElementById('normalizeMsg'); if(el) el.innerHTML = html; };
-  const flat = [];
-  state.days.forEach((day,di)=>{ day.stops.forEach((s,si)=>{ if(s.name) flat.push({di,si,name:s.name}); }); });
-  if(flat.length===0){ setMsg('目前還沒有任何已填名稱的地點可以統一。'); return; }
-  setMsg(`🤖 查詢中，請稍候…（共 ${flat.length} 個地點，可能需要一點時間）`);
-  try{
-    const prompt = `以下是一趟旅行裡所有停留點的名稱清單，原始文字可能中英文夾雜、拼音不完全正確：\n${flat.map((x,i)=>`${i+1}. ${x.name}`).join('\n')}\n\n請你逐一查詢每個地點實際位在哪個國家，然後給出正確名稱：\n- 如果地點在日本，請給該地點正確的日文名稱（使用漢字／假名，不要用英文或羅馬拼音）。\n- 如果地點在日本以外的國家，請給該地點正確的英文名稱。\n請以 JSON 陣列回傳，順序需對應原始清單，陣列長度必須等於 ${flat.length}，格式為 ["名稱1","名稱2",...]。只回傳 JSON 陣列本身，不要任何其他文字，不要用 markdown code block。如果某個地點查不到或原本已經正確，該項目請保留原始文字。`;
-    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
-    const text = text0.text;
-    const arr = extractJson(text);
-    if(Array.isArray(arr) && arr.length===flat.length){
-      arr.forEach((nm,i)=>{ if(nm) state.days[flat[i].di].stops[flat[i].si].name = nm; });
-      scheduleSave();
-      renderDays();
-      setMsg(`<span style="color:var(--route);">✅ 已統一 ${flat.length} 個地名${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢，請務必再確認）'}，請逐一核對是否正確（尤其漢字寫法）。</span>`);
-    } else {
-      setMsg('<span style="color:var(--stamp);">AI 回傳格式不對，請稍後再試一次。</span>');
-    }
-  }catch(e){
-    console.error(e);
-    setMsg('<span style="color:var(--stamp);">查詢失敗，請稍後再試一次。</span>');
-  }
-}
-async function applyParsedNames(names){
+function applyParsedNames(names){
   const day = state.days[0];
   day.stops = names.map(n=>{ const s = newStop(); s.name = n; return s; });
   day.legs = names.length>1 ? Array.from({length:names.length-1}, ()=>newLeg()) : [];
   scheduleSave();
   renderDays();
-  showMapMsg(`✅ 已解析出 ${names.length} 個地點，填入第 1 天。🤖 正在用 AI 查詢並統一成當地語言的正確地名（日本用日文、國外用英文），請稍候…`);
-  try{
-    const prompt = `以下是從 Google 地圖路線連結解析出來的地點名稱清單，原始文字可能中英文夾雜、拼音不完全正確：\n${names.map((n,i)=>`${i+1}. ${n}`).join('\n')}\n\n請你逐一查詢每個地點實際位在哪個國家，然後給出正確名稱：\n- 如果地點在日本，請給該地點正確的日文名稱（使用漢字／假名，不要用英文或羅馬拼音）。\n- 如果地點在日本以外的國家，請給該地點正確的英文名稱。\n請以 JSON 陣列回傳，順序需對應原始清單，陣列長度必須等於 ${names.length}，格式為 ["名稱1","名稱2",...]。只回傳 JSON 陣列本身，不要任何其他文字，不要用 markdown code block。如果某個地點查不到，該項目請保留原始文字。`;
-    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
-    const text = text0.text;
-    const arr = extractJson(text);
-    if(Array.isArray(arr) && arr.length===names.length){
-      arr.forEach((nm,i)=>{ if(nm && day.stops[i]) day.stops[i].name = nm; });
-      scheduleSave();
-      renderDays();
-      showMapMsg(`<span style="color:var(--route);">✅ 已解析並用 AI 統一地名語言${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢，請務必再確認）'}，填入第 1 天，請往下捲動核對每個地名（尤其是漢字寫法）是否正確。</span>`);
-    } else {
-      showMapMsg(`<span style="color:var(--gold);">已解析出 ${names.length} 個地點，但 AI 統一語言的結果格式不對，地名可能還是中英夾雜，請自行核對修改。</span>`);
-    }
-  }catch(e){
-    console.error(e);
-    showMapMsg(`<span style="color:var(--gold);">已解析出 ${names.length} 個地點，但自動統一語言失敗（可能是網路問題），地名可能中英夾雜，請自行核對修改，或稍後重新按一次 Enter 再試一次。</span>`);
-  }
+  showMapMsg(`<span style="color:var(--route);">✅ 已解析出 ${names.length} 個地點，填入第 1 天，請往下捲動核對每個地名是否正確（原始連結裡的地名有時中英夾雜或不是正式寫法，可以直接問 Claude 幫忙查正確名稱）。</span>`);
 }
 async function handleImage(di,si,input){
   const file = input.files[0];
@@ -1335,144 +1207,10 @@ async function handleImage(di,si,input){
   scheduleSave();
   renderDays();
 }
-
-async function handleTimeShots(di, input){
-  const files = Array.from(input.files||[]);
-  if(!files.length) return;
-  const day = state.days[di];
-  if(!day.timeShots) day.timeShots = [];
-  for(const f of files){
-    try{ const url = await resizeImageForOCR(f); day.timeShots.push(url); }catch(e){}
-  }
+function removeStopImage(di,si){
+  state.days[di].stops[si].image = '';
   scheduleSave();
   renderDays();
-}
-function removeTimeShot(di, idx){
-  state.days[di].timeShots.splice(idx,1);
-  scheduleSave();
-  renderDays();
-}
-async function runOcrForDay(di){
-  const day = state.days[di];
-  const msgEl = document.getElementById('ocrMsg-'+di);
-  if(!day.timeShots || day.timeShots.length===0){
-    if(msgEl) msgEl.innerHTML = '<span style="color:var(--stamp);">請先上傳至少一張截圖。</span>';
-    return;
-  }
-  const namedStops = day.stops.map(s=>s.name).filter(Boolean);
-  if(namedStops.length < 2){
-    if(msgEl) msgEl.innerHTML = '<span style="color:var(--stamp);">這天至少要有 2 個已命名的停留點，AI 才知道要對應幾段路程。</span>';
-    return;
-  }
-  if(msgEl) msgEl.innerHTML = '🤖 辨識中，請稍候…';
-  try{
-    const imageBlocks = day.timeShots.map(url=>({
-      type:'image',
-      source:{ type:'base64', media_type:'image/jpeg', data: dataUrlToBase64(url) }
-    }));
-    const prompt = `以下是 Google 地圖顯示「每一段路程」時間與距離的截圖，可能有多張，依序接續。這天依序會經過的地點是：${namedStops.map((n,i)=>`${i+1}.${n}`).join('　')}（共 ${namedStops.length} 站，應該有 ${namedStops.length-1} 段路程）。請你依序找出每一段路程的「總」時間與總距離（通常出現在每個地點區塊最後一行，例如「57分 (42.2公里)」，走路時可能是「13秒 (52公尺)」這種格式），依序輸出成 JSON 陣列，每個元素是 {"duration":"57分","distance":"42.2公里"}。如果某一段完全找不到對應資訊，該項目請填 {"duration":"","distance":""}。陣列長度請務必等於 ${namedStops.length-1}。只回傳 JSON 陣列本身，不要任何其他文字，不要用 markdown code block。`;
-    const text = await callClaude([...imageBlocks, {type:'text', text: prompt}]);
-    const arr = extractJson(text);
-    if(!day.legs) day.legs = [];
-    while(day.legs.length < namedStops.length-1) day.legs.push(newLeg());
-    let filled = 0;
-    arr.forEach((item,i)=>{
-      if(i>=day.legs.length) return;
-      if(item && item.duration){
-        day.legs[i].duration = item.distance ? `${item.duration}（${item.distance}）` : item.duration;
-        filled++;
-      }
-    });
-    scheduleSave();
-    renderDays();
-    if(msgEl) msgEl.innerHTML = filled>0
-      ? `<span style="color:var(--route);">✅ 已套用 ${filled} 段車程時間，請務必核對是否正確，如有誤請直接修改上面的欄位。</span>`
-      : `<span style="color:var(--gold);">沒有從截圖中找到可對應的時間，請確認截圖內容，或直接手動填寫。</span>`;
-  }catch(e){
-    console.error(e);
-    if(msgEl) msgEl.innerHTML = '<span style="color:var(--stamp);">辨識失敗，請稍後再試，或直接手動填寫車程時間。</span>';
-  }
-}
-async function queryTransitLeg(di, li){
-  const day = state.days[di];
-  const leg = day.legs[li];
-  const fromName = day.stops[li].name;
-  const toName = day.stops[li+1].name;
-  const msgId = `legMsg-${di}-${li}`;
-  const setMsg = (html)=>{ const el = document.getElementById(msgId); if(el) el.innerHTML = html; };
-  if(!fromName || !toName){
-    setMsg('<span style="color:var(--stamp);">前後兩個停留點都要先填地點名稱。</span>');
-    return;
-  }
-  setMsg('🤖 查詢中，請稍候…');
-  try{
-    const prompt = `請幫我查詢在日本，從「${fromName}」到「${toName}」搭乘${leg.transport}，大約的車程時間與一般成人票價（日圓）。請只回傳 JSON，格式為 {"duration":"25分","fare":"400"}，不要任何其他文字，不要用 markdown code block。如果查不到精確資料，請給一個合理估計，並在數字後面加註「約」字；如果完全無法判斷請填空字串。`;
-    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
-    const obj = extractJson(text0.text);
-    if(obj.duration) leg.duration = obj.duration;
-    if(obj.fare) leg.fare = String(obj.fare).replace(/[^\d]/g,'') || obj.fare;
-    scheduleSave();
-    renderDays();
-    setMsg(`<span style="color:var(--route);">✅ 已套用${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢）'}，請核對是否正確（實際票價可能因票種、時段而不同）。</span>`);
-  }catch(e){
-    console.error(e);
-    setMsg('<span style="color:var(--stamp);">查詢失敗（'+(e&&e.message?e.message:'未知錯誤')+'），請稍後再試，或直接手動填寫。</span>');
-  }
-}
-async function queryStopPrice(di, si){
-  const day = state.days[di];
-  const s = day.stops[si];
-  const msgId = `priceMsg-${di}-${si}`;
-  const setMsg = (html)=>{ const el = document.getElementById(msgId); if(el) el.innerHTML = html; };
-  if(!s.name){
-    setMsg('<span style="color:var(--stamp);">請先填地點名稱。</span>');
-    return;
-  }
-  setMsg('🤖 查詢中，請稍候…');
-  try{
-    const prompt = `請幫我查詢在日本的「${s.name}」的門票／入場費，一般成人票價（日圓）。如果是免費景點請回傳 0。請只回傳 JSON，格式為 {"price":"500"}，不要任何其他文字，不要用 markdown code block。如果完全查不到請 price 留空字串。`;
-    const text0 = await callClaudeWithFallback([{type:'text', text: prompt}]);
-    const obj = extractJson(text0.text);
-    if(obj.price !== undefined && obj.price !== ''){
-      s.price = String(obj.price).replace(/[^\d]/g,'') || String(obj.price);
-    }
-    scheduleSave();
-    renderDays();
-    setMsg(`<span style="color:var(--route);">✅ 已套用${text0.usedSearch?'':'（本次是用 AI 既有知識估算，不是即時查詢）'}，門票金額請務必核對（可能因季節、票種而不同）。</span>`);
-  }catch(e){
-    console.error(e);
-    setMsg('<span style="color:var(--stamp);">查詢失敗（'+(e&&e.message?e.message:'未知錯誤')+'），請稍後再試，或直接手動填寫。</span>');
-  }
-}
-async function queryAllForDay(di){
-  const day = state.days[di];
-  const setMsg = (html)=>{ const el = document.getElementById(`allQueryMsg-${di}`); if(el) el.innerHTML = html; };
-  const legsToQuery = [];
-  (day.legs||[]).forEach((leg,li)=>{
-    const a = day.stops[li], b = day.stops[li+1];
-    if((leg.transport==='電車'||leg.transport==='巴士') && !leg.duration && a && b && a.name && b.name){
-      legsToQuery.push(li);
-    }
-  });
-  const stopsToQuery = [];
-  day.stops.forEach((s,si)=>{
-    if(s.name && s.category!=='用餐' && !s.price) stopsToQuery.push(si);
-  });
-  const total = legsToQuery.length + stopsToQuery.length;
-  if(total===0){ setMsg('沒有需要查詢的項目了——門票、電車／巴士的時間票價都已經有資料，或這天還沒有填地點。'); return; }
-  let done = 0;
-  setMsg(`🤖 查詢中…（0／${total}）`);
-  for(const li of legsToQuery){
-    await queryTransitLeg(di, li);
-    done++;
-    setMsg(`🤖 查詢中…（${done}／${total}）`);
-  }
-  for(const si of stopsToQuery){
-    await queryStopPrice(di, si);
-    done++;
-    setMsg(`🤖 查詢中…（${done}／${total}）`);
-  }
-  setMsg(`<span style="color:var(--route);">✅ 已完成 ${total} 項查詢，請往上滑逐一核對是否合理（尤其票價可能因季節、票種、時段不同）。</span>`);
 }
 
 /* ---- budget section ---- */
